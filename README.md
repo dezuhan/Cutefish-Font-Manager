@@ -2,7 +2,6 @@
 
 # Cutefish Font Manager
 
-[![Build & Package (.deb + AppImage)](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-blue.svg)](LICENSE)
 
 A native Wayland font manager for **Cutefish OS** (and Debian-based Linux desktops), built in **C++20** using **Cutefish Toolkit** (Skia + GLES + Wayland).
