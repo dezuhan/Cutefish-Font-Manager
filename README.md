@@ -1,3 +1,5 @@
+<img src="app/Screenshots/App.png">
+
 # Cutefish Font Manager
 
 [![Build & Package (.deb + AppImage)](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
@@ -6,8 +8,6 @@
 A native Wayland font manager for **Cutefish OS** (and Debian-based Linux desktops), built in **C++20** using **Cutefish Toolkit** (Skia + GLES + Wayland).
 
 Browse, preview, inspect glyphs, install, remove, and move fonts between User and System directories, or download fonts directly from **Google Fonts** and custom **GitHub** repositories.
-
-![Cutefish Font Manager](screenshots/App.png)
 
 ---
 
