@@ -18,7 +18,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates curl git python3 cmake ninja-build clang pkg-config \
+            ca-certificates curl git python3 cmake ninja-build clang g++ pkg-config \
             libwayland-dev wayland-protocols libegl-dev libgles-dev libxkbcommon-dev libsystemd-dev \
             libfontconfig-dev libfreetype-dev libharfbuzz-dev libicu-dev \
             libpng-dev libjpeg-dev zlib1g-dev libexpat1-dev \
@@ -27,8 +27,6 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Ensure cutefish-toolkit source is present
         run: |
@@ -52,6 +50,7 @@ jobs:
       - name: Build and install Cutefish Toolkit
         run: |
           cmake -S cutefish-toolkit -B cutefish-toolkit/build -G Ninja \
+            -DCMAKE_CXX_COMPILER=g++ \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="$PWD/.toolkit-prefix"
           cmake --build cutefish-toolkit/build -j"$(nproc)"
@@ -60,6 +59,7 @@ jobs:
       - name: Build cutefish-font-manager
         run: |
           cmake -S app -B app/build -G Ninja \
+            -DCMAKE_CXX_COMPILER=g++ \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=/usr \
             -DCMAKE_INSTALL_RPATH='$ORIGIN/../lib/cutefish-font-manager' \
@@ -68,7 +68,7 @@ jobs:
 
       - name: Package .deb
         run: |
-          VERSION=$(grep -m1 'VERSION ' app/CMakeLists.txt | awk '{print $2}')
+          VERSION=$(awk '$1 == "VERSION" { print $2; exit }' app/CMakeLists.txt)
           ARCH=$(dpkg --print-architecture)
           PKG_DIR="pkg-deb"
 
@@ -98,7 +98,7 @@ jobs:
 
       - name: Package .AppImage
         run: |
-          VERSION=$(grep -m1 'VERSION ' app/CMakeLists.txt | awk '{print $2}')
+          VERSION=$(awk '$1 == "VERSION" { print $2; exit }' app/CMakeLists.txt)
           APPDIR="$PWD/AppDir"
 
           rm -rf "$APPDIR"
