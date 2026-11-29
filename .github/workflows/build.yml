@@ -68,7 +68,7 @@ jobs:
 
       - name: Package .deb
         run: |
-          VERSION=$(grep -m1 'VERSION ' app/CMakeLists.txt | awk '{print $2}')
+          VERSION=$(awk '$1 == "VERSION" { print $2; exit }' app/CMakeLists.txt)
           ARCH=$(dpkg --print-architecture)
           PKG_DIR="pkg-deb"
 
@@ -98,7 +98,7 @@ jobs:
 
       - name: Package .AppImage
         run: |
-          VERSION=$(grep -m1 'VERSION ' app/CMakeLists.txt | awk '{print $2}')
+          VERSION=$(awk '$1 == "VERSION" { print $2; exit }' app/CMakeLists.txt)
           APPDIR="$PWD/AppDir"
 
           rm -rf "$APPDIR"
