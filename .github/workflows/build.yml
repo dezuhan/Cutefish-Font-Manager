@@ -18,7 +18,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates curl git python3 cmake ninja-build clang pkg-config \
+            ca-certificates curl git python3 cmake ninja-build clang g++ pkg-config \
             libwayland-dev wayland-protocols libegl-dev libgles-dev libxkbcommon-dev libsystemd-dev \
             libfontconfig-dev libfreetype-dev libharfbuzz-dev libicu-dev \
             libpng-dev libjpeg-dev zlib1g-dev libexpat1-dev \
