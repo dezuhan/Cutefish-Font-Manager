@@ -1,0 +1,29 @@
+# Local AI / agent notes (do not push to GitHub)
+agent.md
+
+# Build directories & local toolkit prefix
+app/build/
+build/
+dist/
+AppDir/
+pkg-deb/
+.toolkit-prefix/
+
+# Cutefish Toolkit build & fetched third_party (Skia)
+cutefish-toolkit/build/
+cutefish-toolkit/third_party/
+
+# Compiled & packaging outputs
+*.o
+*.a
+*.so
+*.so.*
+*.deb
+*.AppImage
+
+# IDE & OS files
+.vscode/
+.idea/
+*.user
+.DS_Store
+Thumbs.db

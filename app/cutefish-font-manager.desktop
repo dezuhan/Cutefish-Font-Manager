@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Font Manager
+Comment=Browse, preview, install, and manage fonts
+Exec=cutefish-font-manager %F
+Icon=cutefish-font-manager
+Terminal=false
+Categories=Utility;System;Settings;
+MimeType=font/ttf;font/otf;font/collection;application/x-font-ttf;application/x-font-otf;
+StartupNotify=true

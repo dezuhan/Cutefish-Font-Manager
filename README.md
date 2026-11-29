@@ -1,0 +1,118 @@
+# Cutefish Font Manager
+
+[![Build & Package (.deb + AppImage)](../../actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
+[![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-blue.svg)](LICENSE)
+
+A native Wayland font manager for **Cutefish OS** (and Debian-based Linux desktops), built in **C++20** using **Cutefish Toolkit** (Skia + GLES + Wayland).
+
+Browse, preview, inspect glyphs, install, remove, and move fonts between User and System directories, or download fonts directly from **Google Fonts** and custom **GitHub** repositories.
+
+![Cutefish Font Manager](screenshots/App.png)
+
+---
+
+## Features
+
+- **Installed Font Browser**: Categorized automatically via OS/2 `sFamilyClass` (`Sans Serif`, `Serif`, `Display`, `Script`, `Symbol`, `Fixed Width`) plus `User` / `System` and file format (`TTF`, `OTF`, `TTC`) filters.
+- **Live Specimen & Waterfall Preview**: Real-time custom preview text, adjustable font size (12–72 px), and multi-size waterfall rendering.
+- **Glyph Coverage Map**: Inspect all Unicode glyphs covered by any font face.
+- **Local & Drag-and-Drop Install**: Install `.ttf`, `.otf`, `.ttc`, `.otc` files or entire folders into User (`~/.local/share/fonts`) or System (`/usr/share/fonts`) directories, organized into `<Family>/` folders.
+- **Move Between User & System**: Easily move installed font families between `User` and `System` scopes (`Move to System` / `Move to User`).
+- **Single-Prompt Bulk Polkit Auth**: Bulk system installs, removals, and moves authenticate once via `pkexec`.
+- **Online Font Repositories**: Built-in **Google Fonts** catalog plus support for adding and removing custom **GitHub** font repositories.
+
+---
+
+## Project Structure
+
+```text
+cutefish-font-manager/
+├── .github/workflows/build.yml   # GitHub Actions CI: builds .deb & .AppImage
+├── app/                          # Main application source (C++20 + CMake)
+│   ├── CMakeLists.txt
+│   ├── cutefish-font-manager.desktop
+│   └── src/
+│       ├── main.cpp
+│       ├── font_database.*       # Fontconfig + FreeType scanner & classifier
+│       ├── font_installer.*      # User/System install, remove, move & fc-cache
+│       ├── font_repository.*     # Google Fonts & GitHub repository client
+│       └── ui/                   # Cutefish Toolkit UI views, preview & dialogs
+├── cutefish-toolkit/             # Cutefish UI Toolkit (submodule)
+└── design.md                     # Cutefish OS Design Rules reference
+```
+
+---
+
+## Building from Source (Debian / Ubuntu)
+
+### 1. Install Dependencies
+
+```bash
+sudo apt update
+sudo apt install -y \
+  cmake ninja-build clang pkg-config python3 git \
+  libwayland-dev wayland-protocols libegl-dev libgles-dev libxkbcommon-dev libsystemd-dev \
+  libfontconfig-dev libfreetype-dev libharfbuzz-dev libicu-dev \
+  libpng-dev libjpeg-dev zlib1g-dev libexpat1-dev \
+  libwebp-dev libtiff-dev libheif-dev libjxl-dev \
+  curl unzip policykit-1
+```
+
+> **Note:** `cutefish-toolkit` requires `wayland-protocols >= 1.39` (available in Debian Trixie/Sid and Ubuntu 25.04+).
+
+### 2. Clone & Build Cutefish Toolkit
+
+```bash
+git clone --recursive https://github.com/<your-username>/cutefish-font-manager.git
+cd cutefish-font-manager
+
+# If cutefish-toolkit is empty, clone it:
+# git clone --depth 1 https://github.com/cutefishos/cutefish-toolkit.git cutefish-toolkit
+
+cd cutefish-toolkit
+bash scripts/fetch-skia.sh
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/../.toolkit-prefix"
+cmake --build build -j"$(nproc)"
+cmake --install build
+cd ..
+```
+
+### 3. Build & Run the Application
+
+```bash
+cmake -S app -B app/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build app/build -j"$(nproc)"
+./app/build/cutefish-font-manager
+```
+
+To install system-wide:
+
+```bash
+sudo cmake --install app/build
+```
+
+---
+
+## Packaging (.deb & .AppImage)
+
+This repository includes an automated GitHub Actions workflow at [`.github/workflows/build.yml`](.github/workflows/build.yml) that builds inside `debian:trixie` and outputs:
+
+- `cutefish-font-manager_<version>_amd64.deb`
+- `cutefish-font-manager-<version>-x86_64.AppImage`
+
+### Triggering a Release
+
+Push a version tag to automatically publish `.deb` and `.AppImage` to **GitHub Releases**:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+You can also download build artifacts from any push or manual run in the **Actions** tab.
+
+---
+
+## License
+
+Licensed under the **BSD-3-Clause** License — see [LICENSE](LICENSE).
