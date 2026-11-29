@@ -50,6 +50,7 @@ jobs:
       - name: Build and install Cutefish Toolkit
         run: |
           cmake -S cutefish-toolkit -B cutefish-toolkit/build -G Ninja \
+            -DCMAKE_CXX_COMPILER=g++ \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="$PWD/.toolkit-prefix"
           cmake --build cutefish-toolkit/build -j"$(nproc)"
@@ -58,6 +59,7 @@ jobs:
       - name: Build cutefish-font-manager
         run: |
           cmake -S app -B app/build -G Ninja \
+            -DCMAKE_CXX_COMPILER=g++ \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=/usr \
             -DCMAKE_INSTALL_RPATH='$ORIGIN/../lib/cutefish-font-manager' \
