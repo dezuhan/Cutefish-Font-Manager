@@ -147,6 +147,24 @@ void PillBadge::paint(Painter& painter)
     painter.fillRoundedRect(localRect(), r, m_background.resolve(ColorProvider::current()), Corners::Circular);
 }
 
+void PillBadge::pointerPress(const PointerEvent& e)
+{
+    if (e.button == MouseButton::Left) {
+        m_pressed = true;
+        requestPaint();
+    }
+}
+
+void PillBadge::pointerRelease(const PointerEvent& e)
+{
+    if (!m_pressed)
+        return;
+    m_pressed = false;
+    requestPaint();
+    if (localRect().contains(e.position) && onClicked)
+        onClicked();
+}
+
 DetailRow::DetailRow(std::string title, std::string value, bool showSeparator)
     : m_showSeparator(showSeparator)
 {

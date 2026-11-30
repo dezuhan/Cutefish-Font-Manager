@@ -41,6 +41,11 @@ version is created automatically.
 
 ### Changed
 
+- Font classification now falls back to the OS/2 PANOSE data and family-name
+  heuristics when `sFamilyClass` is unset, which is the case for most fonts.
+- The license badge is clickable and opens the license override menu directly.
+- Sidebar groups (Sources, Collections, File Types, License, Open Repositories)
+  collapse and expand from a chevron on their header.
 - Flattened the `app/` directory into the repository root (`src/`,
   `CMakeLists.txt`, `assets/icons/`, `docs/`).
 - Renamed `icon.vector` to `icon.pdf` because it is a PDF document.
@@ -54,6 +59,7 @@ version is created automatically.
 - Background font preview cache for online repositories
   (`src/font_preview_cache.*`).
 - Variable font collection in the sidebar, detected from the `fvar` table.
+- Hand Written font category.
 - Manual license category overrides per font family, saved in the user config.
 
 ### Fixed

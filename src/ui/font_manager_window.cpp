@@ -69,6 +69,7 @@ enum class CollectionId {
     Display,
     Script,
     Symbol,
+    HandWritten,
     Ttf,
     Otf,
     Ttc,
@@ -84,6 +85,7 @@ enum class CategoryFilter {
     Display,
     Script,
     Symbol,
+    HandWritten,
     Monospace,
 };
 
@@ -102,6 +104,8 @@ const char* categoryFilterName(CategoryFilter f)
         return "Script";
     case CategoryFilter::Symbol:
         return "Symbol";
+    case CategoryFilter::HandWritten:
+        return "Hand Written";
     case CategoryFilter::Monospace:
         return "Monospace";
     }
@@ -131,6 +135,8 @@ bool matchesCollection(const Family& fam, CollectionId c)
         return fam.category == Category::Script;
     case CollectionId::Symbol:
         return fam.category == Category::Symbol;
+    case CollectionId::HandWritten:
+        return fam.category == Category::HandWritten;
     case CollectionId::Ttf:
         return fam.anyTtf();
     case CollectionId::Otf:
@@ -162,6 +168,8 @@ bool matchesCategoryFilter(const Family& fam, CategoryFilter cf)
         return fam.category == Category::Script;
     case CategoryFilter::Symbol:
         return fam.category == Category::Symbol;
+    case CategoryFilter::HandWritten:
+        return fam.category == Category::HandWritten;
     case CategoryFilter::Monospace:
         return fam.monospace;
     }
@@ -615,6 +623,87 @@ void drawVerticalHairline(Painter& painter, double x, double height)
                             sep.withAlpha(sep.a / 255.0 * 0.5 * scale / devicePixels));
 }
 
+// A collapsible sidebar group title with a chevron on the right.
+class SectionHeader : public View
+{
+public:
+    SectionHeader(std::string title, bool expanded)
+    {
+        m_label = addChild<Label>(std::move(title));
+        m_label->setFontSize(Theme::current().fontSize());
+        m_label->setWeight(600);
+        m_label->setColor(ColorId::DisabledText);
+        m_label->setVerticallyCentered(true);
+        m_label->setElide(Label::Elide::Right);
+
+        m_arrow = addChild<Icon>(expanded ? "chevron-down" : "chevron-right", 12);
+        m_arrow->setColor(ColorId::DisabledText);
+    }
+
+    void setExpanded(bool expanded)
+    {
+        m_arrow->setIconName(expanded ? "chevron-down" : "chevron-right");
+    }
+
+    bool acceptsPointer() const override { return true; }
+    SizeF sizeHint() const override { return {0, 26}; }
+
+    std::function<void()> onClicked;
+
+protected:
+    void layout() override
+    {
+        const double h = geometry().height;
+        const double iconSize = 12;
+        const double right = 10;
+        m_arrow->setGeometry({std::max(0.0, geometry().width - right - iconSize),
+                              std::round((h - iconSize) / 2.0), iconSize, iconSize});
+        m_label->setGeometry({10, 0, std::max(0.0, geometry().width - 10 - right - iconSize - 6), h});
+    }
+
+    void paint(Painter& painter) override
+    {
+        if (m_hovered || m_pressed) {
+            const Color bg = color(FmColor::SidebarItemHovered);
+            painter.drawRoundedRect(localRect(), {Theme::current().mediumRadius, 0, themeCorners()}, bg);
+        }
+    }
+
+    void pointerEnter() override
+    {
+        m_hovered = true;
+        requestPaint();
+    }
+    void pointerLeave() override
+    {
+        m_hovered = false;
+        m_pressed = false;
+        requestPaint();
+    }
+    void pointerPress(const PointerEvent& e) override
+    {
+        if (e.button == MouseButton::Left) {
+            m_pressed = true;
+            requestPaint();
+        }
+    }
+    void pointerRelease(const PointerEvent& e) override
+    {
+        if (!m_pressed)
+            return;
+        m_pressed = false;
+        requestPaint();
+        if (localRect().contains(e.position) && onClicked)
+            onClicked();
+    }
+
+private:
+    Label* m_label;
+    Icon* m_arrow;
+    bool m_hovered = false;
+    bool m_pressed = false;
+};
+
 } // namespace
 
 // --- Pane 1: Frosted Sidebar (ratio 1) ---
@@ -683,6 +772,7 @@ public:
             if (f.category == Category::Display) ++m_counts[int(CollectionId::Display)];
             if (f.category == Category::Script) ++m_counts[int(CollectionId::Script)];
             if (f.category == Category::Symbol) ++m_counts[int(CollectionId::Symbol)];
+            if (f.category == Category::HandWritten) ++m_counts[int(CollectionId::HandWritten)];
             if (f.anyTtf()) ++m_counts[int(CollectionId::Ttf)];
             if (f.anyOtf()) ++m_counts[int(CollectionId::Otf)];
             if (f.anyTtc()) ++m_counts[int(CollectionId::Ttc)];
@@ -716,6 +806,7 @@ public:
         case CollectionId::Display: return "Display";
         case CollectionId::Script: return "Script";
         case CollectionId::Symbol: return "Symbol";
+        case CollectionId::HandWritten: return "Hand Written";
         case CollectionId::Ttf: return "TTF Fonts";
         case CollectionId::Otf: return "OTF Fonts";
         case CollectionId::Ttc: return "TTC Collections";
@@ -760,20 +851,34 @@ protected:
     }
 
 private:
-    void addSectionHeader(const std::string& text)
+    ColumnLayout* addSection(const std::string& title)
     {
-        auto* lbl = m_col->addChild<Label>(text);
-        lbl->setFontSize(Theme::current().fontSize());
-        lbl->setWeight(600);
-        lbl->setColor(ColorId::DisabledText);
-        lbl->setLayoutHints({.fillWidth = true, .margins = {10, 10, 8, 2}});
+        const bool collapsed = m_collapsed[title];
+        auto* header = m_col->addChild<SectionHeader>(title, !collapsed);
+        header->setLayoutHints({.fillWidth = true});
+
+        auto* content = m_col->addChild<ColumnLayout>();
+        content->setLayoutHints({.fillWidth = true});
+        content->setSpacing(2);
+        content->setVisible(!collapsed);
+
+        header->onClicked = [this, title, header, content] {
+            const bool nowCollapsed = !m_collapsed[title];
+            m_collapsed[title] = nowCollapsed;
+            header->setExpanded(!nowCollapsed);
+            content->setVisible(!nowCollapsed);
+            m_col->requestLayout();
+            requestLayout();
+        };
+        return content;
     }
 
-    void addCollectionRow(CollectionId id, const std::string& icon, const std::string& title)
+    void addCollectionRow(ColumnLayout* parent, CollectionId id, const std::string& icon,
+                          const std::string& title)
     {
         const auto it = m_counts.find(int(id));
         const std::string cnt = it == m_counts.end() ? "0" : std::to_string(it->second);
-        auto* row = m_col->addChild<SidebarRow>(icon, title, cnt);
+        auto* row = parent->addChild<SidebarRow>(icon, title, cnt);
         row->setSelected(m_collection == id);
         row->setLayoutHints({.fillWidth = true});
         row->onClicked = [this, id] {
@@ -796,30 +901,31 @@ private:
         while (!m_col->children().empty())
             m_col->takeChild(m_col->children().front().get());
 
-        addCollectionRow(CollectionId::All, "list", "All Fonts");
+        addCollectionRow(m_col, CollectionId::All, "list", "All Fonts");
 
-        addSectionHeader("Sources");
-        addCollectionRow(CollectionId::System, "info", "System");
-        addCollectionRow(CollectionId::User, "folder", "User");
+        auto* sources = addSection("Sources");
+        addCollectionRow(sources, CollectionId::System, "info", "System");
+        addCollectionRow(sources, CollectionId::User, "folder", "User");
 
-        addSectionHeader("Collections");
-        addCollectionRow(CollectionId::FixedWidth, "grid", "Fixed Width");
-        addCollectionRow(CollectionId::Variable, "grid", "Variable");
-        addCollectionRow(CollectionId::SansSerif, "list", "Sans Serif");
-        addCollectionRow(CollectionId::Serif, "list", "Serif");
-        addCollectionRow(CollectionId::Display, "list", "Display");
-        addCollectionRow(CollectionId::Script, "list", "Script");
-        addCollectionRow(CollectionId::Symbol, "list", "Symbol");
+        auto* collections = addSection("Collections");
+        addCollectionRow(collections, CollectionId::FixedWidth, "grid", "Fixed Width");
+        addCollectionRow(collections, CollectionId::Variable, "grid", "Variable");
+        addCollectionRow(collections, CollectionId::SansSerif, "list", "Sans Serif");
+        addCollectionRow(collections, CollectionId::Serif, "list", "Serif");
+        addCollectionRow(collections, CollectionId::Display, "list", "Display");
+        addCollectionRow(collections, CollectionId::Script, "list", "Script");
+        addCollectionRow(collections, CollectionId::Symbol, "list", "Symbol");
+        addCollectionRow(collections, CollectionId::HandWritten, "list", "Hand Written");
 
-        addSectionHeader("File Types");
-        addCollectionRow(CollectionId::Ttf, "folder", "TTF");
-        addCollectionRow(CollectionId::Otf, "folder", "OTF");
-        addCollectionRow(CollectionId::Ttc, "folder", "TTC");
+        auto* types = addSection("File Types");
+        addCollectionRow(types, CollectionId::Ttf, "folder", "TTF");
+        addCollectionRow(types, CollectionId::Otf, "folder", "OTF");
+        addCollectionRow(types, CollectionId::Ttc, "folder", "TTC");
 
-        addSectionHeader("License");
-        addCollectionRow(CollectionId::LicensePersonal, "license", "Personal");
-        addCollectionRow(CollectionId::LicenseCommercial, "license", "Commercial");
-        addCollectionRow(CollectionId::LicenseOpenFont, "license", "Open Font / OFL");
+        auto* license = addSection("License");
+        addCollectionRow(license, CollectionId::LicensePersonal, "license", "Personal");
+        addCollectionRow(license, CollectionId::LicenseCommercial, "license", "Commercial");
+        addCollectionRow(license, CollectionId::LicenseOpenFont, "license", "Open Font / OFL");
     }
 
     void buildRepoItems()
@@ -827,10 +933,10 @@ private:
         while (!m_col->children().empty())
             m_col->takeChild(m_col->children().front().get());
 
-        addSectionHeader("Open Repositories");
+        auto* repos = addSection("Open Repositories");
         for (size_t i = 0; i < m_repos.size(); ++i) {
             const RepoSource& s = m_repos[i];
-            auto* row = m_col->addChild<SidebarRow>("folder", s.name,
+            auto* row = repos->addChild<SidebarRow>("folder", s.name,
                                                     s.kind == RepoSource::Kind::GoogleFonts ? "Web" : "GH");
             row->setSelected(int(i) == m_activeRepo);
             row->setRemovable(!s.builtIn);
@@ -866,6 +972,7 @@ private:
     int m_mode = 0;
     CollectionId m_collection = CollectionId::All;
     std::map<int, size_t> m_counts;
+    std::map<std::string, bool> m_collapsed;
     std::vector<RepoSource> m_repos;
     int m_activeRepo = 0;
 };
@@ -1081,6 +1188,7 @@ public:
         m_licenseBadge = badgesRow->addChild<PillBadge>();
         m_licenseBadge->setIcon("license");
         m_licenseBadge->setVisible(false);
+        m_licenseBadge->onClicked = [this] { openLicenseMenu(); };
         badgesRow->addChild<View>()->setLayoutHints({.fillWidth = true});
 
         auto* titleActionRow = headerCard->addChild<RowLayout>();
@@ -1094,8 +1202,6 @@ public:
         m_familyTitle->setVerticallyCentered(true);
         m_familyTitle->setLayoutHints({.fillWidth = true});
 
-        m_licenseBtn = titleActionRow->addChild<Button>("Edit License");
-        m_licenseBtn->onClicked = [this] { openLicenseMenu(); };
         m_moveScopeBtn = titleActionRow->addChild<Button>("Move to System");
         m_moveScopeBtn->onClicked = [this] {
             if (onMoveScope)
@@ -1382,7 +1488,7 @@ private:
                     onLicenseReset();
             });
         }
-        m_licenseMenu->popupFor(m_licenseBtn);
+        m_licenseMenu->popupFor(m_licenseBadge);
     }
 
     Label* m_emptyLabel;
@@ -1393,7 +1499,6 @@ private:
     PillBadge* m_monoBadge;
     PillBadge* m_licenseBadge;
     Label* m_familyTitle;
-    Button* m_licenseBtn;
     Button* m_moveScopeBtn;
     Button* m_uninstallBtn;
     std::unique_ptr<Menu> m_licenseMenu;

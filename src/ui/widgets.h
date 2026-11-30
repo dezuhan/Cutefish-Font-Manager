@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <string>
 
@@ -88,16 +89,22 @@ public:
     void setColors(cutefish::ui::ColorRecipe background, cutefish::ui::ColorRecipe foreground);
 
     cutefish::ui::SizeF sizeHint() const override;
+    bool acceptsPointer() const override { return true; }
+
+    std::function<void()> onClicked;
 
 protected:
     void layout() override;
     void paint(cutefish::ui::Painter& painter) override;
+    void pointerPress(const cutefish::ui::PointerEvent& e) override;
+    void pointerRelease(const cutefish::ui::PointerEvent& e) override;
 
 private:
     cutefish::ui::Icon* m_icon = nullptr;
     cutefish::ui::Label* m_label;
     cutefish::ui::ColorRecipe m_background;
     cutefish::ui::ColorRecipe m_foreground;
+    bool m_pressed = false;
 };
 
 // A standard 44 px (or multiline stacked) key-value row inside a list Card.

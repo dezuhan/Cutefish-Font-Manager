@@ -38,6 +38,7 @@ enum class Category {
     Display,
     Script,
     Symbol,
+    HandWritten,
 };
 
 const char* categoryName(Category category);
