@@ -104,20 +104,6 @@ This repository includes an automated GitHub Actions workflow at [`.github/workf
 - `cutefish-font-manager_<version>_amd64.deb`
 - `cutefish-font-manager-<version>-x86_64.AppImage`
 
-### Release Process
-
-Version bumps are governed by the rules in [CONTRIBUTOR.md](CONTRIBUTOR.md). In short:
-
-1. Confirm the target version.
-2. Create a branch named `vX.Y.Z` from `stable`.
-3. Update `VERSION` in `CMakeLists.txt` and add the matching `CONTRIBUTOR.md` entry.
-4. Build and test locally, then push the version branch after approval.
-
-When the version changes, CI builds the packages and creates (or updates) a
-**draft** GitHub Release for `vX.Y.Z` with the `.deb` and `.AppImage` already
-attached. Review the draft and publish it manually. Build artifacts are also
-available from any run in the **Actions** tab.
-
 ---
 
 ## License
