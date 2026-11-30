@@ -187,12 +187,12 @@ jobs:
           body+="- \`.deb\` - Debian/Ubuntu package"$'\n'
           body+="- \`.AppImage\` - portable build"$'\n'
 
-          if [ -f CHANGELOG.md ]; then
+          if [ -f CONTRIBUTOR.md ]; then
             section=$(awk -v v="$version" '
               $0 ~ "^## \\["v"\\]" { flag = 1; next }
               flag && /^## \[/ { exit }
               flag { print }
-            ' CHANGELOG.md)
+            ' CONTRIBUTOR.md)
             if [ -n "$section" ]; then
               body+=$'\n'"## What changed"$'\n'"${section}"
             fi

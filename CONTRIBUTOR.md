@@ -1,4 +1,6 @@
-# Changelog
+# Contributor Guide
+
+This document describes the release process and how changes are recorded.
 
 All notable changes to Cutefish Font Manager are documented in this file.
 
