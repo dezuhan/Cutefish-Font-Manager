@@ -66,6 +66,10 @@ version is created automatically.
 - Variable font collection in the sidebar, detected from the `fvar` table.
 - Hand Written font category.
 - Other collection for fonts whose category cannot be detected.
+- Fixed width override, so a font detected as monospace can be marked
+  proportional and the other way round.
+- Classification test target (`tests/classification_test.cpp`), also run in CI.
+- Automatic pruning of preview cache files older than 30 days.
 - Manual license and font category overrides per family, saved in the user
   config.
 

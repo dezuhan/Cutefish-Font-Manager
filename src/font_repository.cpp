@@ -18,6 +18,7 @@
 #include "base/url.h"
 #include "ui/application.h"
 
+#include "font_database.h"
 #include "font_installer.h"
 
 namespace fs = std::filesystem;
@@ -26,11 +27,6 @@ namespace json = cutefish::base::json;
 namespace fm {
 
 namespace {
-
-std::string configPath()
-{
-    return cutefish::base::paths::cutefishConfig("font-manager");
-}
 
 std::string cacheDirectory()
 {
@@ -278,7 +274,7 @@ std::vector<RepoSource> FontRepository::loadSources()
         {"google-fonts", "Google Fonts", "google-fonts", RepoSource::Kind::GoogleFonts, true},
     };
 
-    const cutefish::base::Settings settings(configPath());
+    const cutefish::base::Settings settings(configFilePath());
     const std::string raw = settings.stringValue("Repositories/custom", {});
     if (!raw.empty()) {
         size_t start = 0;
@@ -311,7 +307,7 @@ void FontRepository::saveCustomSources(const std::vector<RepoSource>& sources)
             joined += ',';
         joined += s.spec;
     }
-    cutefish::base::Settings settings(configPath());
+    cutefish::base::Settings settings(configFilePath());
     settings.setValue("Repositories/custom", joined);
 }
 

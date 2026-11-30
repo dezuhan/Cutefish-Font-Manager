@@ -45,6 +45,10 @@ public:
     Status status(const std::string& fontId) const;
     std::string localPath(const std::string& fontId) const;
 
+    // Drops cached preview files older than the given age, so the cache does
+    // not grow without bound between runs.
+    static void pruneCache(int maxAgeDays);
+
 private:
     struct PendingRequest {
         std::string fontId;

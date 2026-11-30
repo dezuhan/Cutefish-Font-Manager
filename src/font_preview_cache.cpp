@@ -3,6 +3,7 @@
 
 #include "font_preview_cache.h"
 
+#include <chrono>
 #include <cctype>
 #include <filesystem>
 #include <system_error>
@@ -114,6 +115,29 @@ void runCurlProcess(const std::vector<std::string>& args,
 FontPreviewCache::FontPreviewCache()
     : m_alive(std::make_shared<bool>(true))
 {
+    pruneCache(30);
+}
+
+void FontPreviewCache::pruneCache(int maxAgeDays)
+{
+    std::error_code ec;
+    const fs::path directory(previewCacheDirectory());
+    if (!fs::is_directory(directory, ec) || ec)
+        return;
+
+    const auto now = fs::file_time_type::clock::now();
+    const auto maxAge = std::chrono::hours(24) * maxAgeDays;
+
+    for (fs::directory_iterator it(directory, fs::directory_options::skip_permission_denied, ec), end;
+         it != end && !ec; it.increment(ec)) {
+        std::error_code entryEc;
+        if (!it->is_regular_file(entryEc) || entryEc)
+            continue;
+        const auto modified = fs::last_write_time(it->path(), entryEc);
+        if (entryEc || now - modified <= maxAge)
+            continue;
+        fs::remove(it->path(), entryEc);
+    }
 }
 
 FontPreviewCache::~FontPreviewCache()

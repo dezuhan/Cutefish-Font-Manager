@@ -67,6 +67,24 @@ install(FILES cutefish-font-manager.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
 )
 
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(classification-test
+        tests/classification_test.cpp
+        src/font_database.cpp
+    )
+    target_include_directories(classification-test PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+    target_link_libraries(classification-test PRIVATE
+        Cutefish::Toolkit
+        PkgConfig::Fontconfig
+        PkgConfig::Freetype
+        PkgConfig::HarfBuzz
+    )
+    add_test(NAME classification COMMAND classification-test)
+endif()
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/icon.png")
     install(FILES assets/icons/icon.png
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps

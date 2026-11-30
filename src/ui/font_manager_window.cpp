@@ -1193,6 +1193,8 @@ public:
         m_userBadge = badgesRow->addChild<PillBadge>("User", FmColor::UserBadgeBackground, ColorId::Highlight);
         m_systemBadge = badgesRow->addChild<PillBadge>("System", FmColor::SystemBadgeBackground, ColorId::Text);
         m_monoBadge = badgesRow->addChild<PillBadge>("Monospace");
+        m_monoBadge->setTrailingIcon("pencil");
+        m_monoBadge->onClicked = [this] { openMonoMenu(); };
         m_licenseBadge = badgesRow->addChild<PillBadge>();
         m_licenseBadge->setIcon("license");
         m_licenseBadge->setTrailingIcon("pencil");
@@ -1350,8 +1352,10 @@ public:
         m_currentFamily = family->name;
         m_currentCategory = family->category;
         m_currentLicenseGroup = family->licenseGroup;
+        m_currentMonospace = family->monospace;
         m_hasCategoryOverride = db.categoryOverride(family->name).has_value();
         m_hasLicenseOverride = db.licenseOverride(family->name).has_value();
+        m_hasMonoOverride = db.monoOverride(family->name).has_value();
         if (family->anyUser()) {
             m_moveScopeBtn->setText("Move to System");
             m_moveScopeBtn->setVisible(true);
@@ -1462,6 +1466,8 @@ public:
     std::function<void()> onLicenseReset;
     std::function<void(Category)> onCategoryChanged;
     std::function<void()> onCategoryReset;
+    std::function<void(bool)> onMonoChanged;
+    std::function<void()> onMonoReset;
 
 protected:
     void paint(Painter& painter) override
@@ -1496,6 +1502,38 @@ private:
             });
         }
         m_categoryMenu->popupFor(m_categoryBadge);
+    }
+
+    void openMonoMenu()
+    {
+        if (m_currentFamily.empty())
+            return;
+        m_monoMenu = std::make_unique<Menu>();
+
+        struct Choice
+        {
+            bool monospace;
+            const char* label;
+        };
+        static constexpr Choice choices[] = {
+            {true, "Fixed Width"},
+            {false, "Proportional"},
+        };
+        for (const Choice& choice : choices) {
+            const size_t index = m_monoMenu->addItem(choice.label, [this, value = choice.monospace] {
+                if (onMonoChanged)
+                    onMonoChanged(value);
+            });
+            m_monoMenu->setItemChecked(index, m_currentMonospace == choice.monospace);
+        }
+        if (m_hasMonoOverride) {
+            m_monoMenu->addSeparator();
+            m_monoMenu->addItem("Reset to detected spacing", [this] {
+                if (onMonoReset)
+                    onMonoReset();
+            });
+        }
+        m_monoMenu->popupFor(m_monoBadge);
     }
 
     void openLicenseMenu()
@@ -1544,11 +1582,14 @@ private:
     Button* m_uninstallBtn;
     std::unique_ptr<Menu> m_licenseMenu;
     std::unique_ptr<Menu> m_categoryMenu;
+    std::unique_ptr<Menu> m_monoMenu;
     std::string m_currentFamily;
     Category m_currentCategory = Category::Other;
     LicenseGroup m_currentLicenseGroup = LicenseGroup::Unknown;
+    bool m_currentMonospace = false;
     bool m_hasCategoryOverride = false;
     bool m_hasLicenseOverride = false;
+    bool m_hasMonoOverride = false;
     ComboBox* m_faceCombo;
     Slider* m_sizeSlider;
     Label* m_sizeLabel;
@@ -1842,6 +1883,35 @@ FontManagerWindow::FontManagerWindow(std::vector<std::string> initialFiles)
         const std::string name =
             m_database.families()[m_filteredIndices[size_t(m_selectedFiltered)]].name;
         m_database.clearCategoryOverride(name);
+        m_root->sidebar->updateCounts(m_database);
+        m_pendingSelectFamily = name;
+        applyFilter();
+    };
+    m_root->previewPane->onMonoChanged = [this](bool monospace) {
+        if (m_selectedFiltered < 0 || m_selectedFiltered >= int(m_filteredIndices.size()))
+            return;
+        const std::string name =
+            m_database.families()[m_filteredIndices[size_t(m_selectedFiltered)]].name;
+        m_confirmDialog = std::make_unique<ConfirmDialog>(
+            m_window.get(), "Change fixed width?",
+            "Mark \"" + name + "\" as " + (monospace ? "fixed width" : "proportional")
+                + "?\n\nThis only changes how this app filters the font. It does not modify the "
+                  "font file.");
+        m_confirmDialog->setConfirmText("Change");
+        m_confirmDialog->onAccepted = [this, name, monospace] {
+            m_database.setMonoOverride(name, monospace);
+            m_root->sidebar->updateCounts(m_database);
+            m_pendingSelectFamily = name;
+            applyFilter();
+        };
+        m_confirmDialog->show();
+    };
+    m_root->previewPane->onMonoReset = [this] {
+        if (m_selectedFiltered < 0 || m_selectedFiltered >= int(m_filteredIndices.size()))
+            return;
+        const std::string name =
+            m_database.families()[m_filteredIndices[size_t(m_selectedFiltered)]].name;
+        m_database.clearMonoOverride(name);
         m_root->sidebar->updateCounts(m_database);
         m_pendingSelectFamily = name;
         applyFilter();

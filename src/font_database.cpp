@@ -161,11 +161,6 @@ FaceScan scanFace(const std::string& path, int index, const std::string& familyN
 
 std::string lowercased(const std::string& text);
 
-std::string configFilePath()
-{
-    return cutefish::base::paths::cutefishConfig("font-manager");
-}
-
 std::string familyKey(const std::string& family)
 {
     std::string key = lowercased(family);
@@ -249,6 +244,11 @@ std::string homeFontDirectory()
 }
 
 } // namespace
+
+std::string configFilePath()
+{
+    return cutefish::base::paths::cutefishConfig("font-manager");
+}
 
 const char* categoryName(Category category)
 {
@@ -362,6 +362,7 @@ void Database::scan()
     m_families.clear();
     m_licenseOverrides.clear();
     m_categoryOverrides.clear();
+    m_monoOverrides.clear();
     {
         cutefish::base::Settings settings(configFilePath());
         for (const std::string& key : settings.childKeys("LicenseOverrides"))
@@ -370,6 +371,8 @@ void Database::scan()
         for (const std::string& key : settings.childKeys("CategoryOverrides"))
             m_categoryOverrides[key] =
                 parseCategory(settings.stringValue("CategoryOverrides/" + key));
+        for (const std::string& key : settings.childKeys("MonoOverrides"))
+            m_monoOverrides[key] = settings.boolValue("MonoOverrides/" + key);
     }
 
     FcConfig* config = FcInitLoadConfigAndFonts();
@@ -500,6 +503,10 @@ void Database::classify(Family& family)
     const auto override = m_licenseOverrides.find(familyKey(family.name));
     if (override != m_licenseOverrides.end())
         family.licenseGroup = override->second;
+
+    const auto monoOverride = m_monoOverrides.find(familyKey(family.name));
+    if (monoOverride != m_monoOverrides.end())
+        family.monospace = monoOverride->second;
 }
 
 std::optional<LicenseGroup> Database::licenseOverride(const std::string& family) const
@@ -567,6 +574,42 @@ void Database::clearCategoryOverride(const std::string& family)
 
     cutefish::base::Settings settings(configFilePath());
     settings.remove("CategoryOverrides/" + key);
+
+    for (Family& entry : m_families) {
+        if (familyKey(entry.name) == key)
+            classify(entry);
+    }
+}
+
+std::optional<bool> Database::monoOverride(const std::string& family) const
+{
+    const auto it = m_monoOverrides.find(familyKey(family));
+    if (it == m_monoOverrides.end())
+        return std::nullopt;
+    return it->second;
+}
+
+void Database::setMonoOverride(const std::string& family, bool monospace)
+{
+    const std::string key = familyKey(family);
+    m_monoOverrides[key] = monospace;
+
+    cutefish::base::Settings settings(configFilePath());
+    settings.setValue("MonoOverrides/" + key, monospace);
+
+    for (Family& entry : m_families) {
+        if (familyKey(entry.name) == key)
+            entry.monospace = monospace;
+    }
+}
+
+void Database::clearMonoOverride(const std::string& family)
+{
+    const std::string key = familyKey(family);
+    m_monoOverrides.erase(key);
+
+    cutefish::base::Settings settings(configFilePath());
+    settings.remove("MonoOverrides/" + key);
 
     for (Family& entry : m_families) {
         if (familyKey(entry.name) == key)

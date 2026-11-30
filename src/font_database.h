@@ -122,6 +122,11 @@ public:
     void setCategoryOverride(const std::string& family, Category category);
     void clearCategoryOverride(const std::string& family);
 
+    // Manual fixed-width overrides, saved the same way.
+    std::optional<bool> monoOverride(const std::string& family) const;
+    void setMonoOverride(const std::string& family, bool monospace);
+    void clearMonoOverride(const std::string& family);
+
 private:
     void classify(Family& family);
 
@@ -129,7 +134,11 @@ private:
     std::map<std::string, std::vector<ui::FontFace>> m_facesByFile;
     std::map<std::string, LicenseGroup> m_licenseOverrides;
     std::map<std::string, Category> m_categoryOverrides;
+    std::map<std::string, bool> m_monoOverrides;
 };
+
+// The config file shared by the font database and the repository client.
+std::string configFilePath();
 
 // Where a font file lives.
 struct FontLocation

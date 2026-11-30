@@ -18,7 +18,7 @@ Browse, preview, inspect glyphs, install, remove, and move fonts between User an
 - **Glyph Coverage Map**: Inspect all Unicode glyphs covered by any font face.
 - **Local & Drag-and-Drop Install**: Install `.ttf`, `.otf`, `.ttc`, `.otc` files or entire folders into User (`~/.local/share/fonts`) or System (`/usr/share/fonts`) directories, organized into `<Family>/` folders.
 - **Move Between User & System**: Easily move installed font families between `User` and `System` scopes (`Move to System` / `Move to User`).
-- **Manual Category & License Override**: Click the pencil on the category or license badge to move a family to the correct collection or license group; a confirmation asks first, and the choice is saved in the user config.
+- **Manual Category, License & Spacing Override**: Click the pencil on the category, license, or spacing badge to correct a misdetected value; a confirmation asks first, and the choice is saved in the user config.
 - **Single-Prompt Bulk Polkit Auth**: Bulk system installs, removals, and moves authenticate once via `pkexec`.
 - **Online Font Repositories**: Built-in **Google Fonts** catalog plus support for adding and removing custom **GitHub** font repositories.
 
@@ -37,6 +37,8 @@ cutefish-font-manager/
 ├── docs/
 │   ├── DESIGN.md                 # Cutefish OS Design Rules reference
 │   └── screenshots/              # App screenshots
+├── tests/
+│   └── classification_test.cpp   # License and category classification checks
 ├── src/
 │   ├── main.cpp
 │   ├── font_database.*           # Fontconfig + FreeType scanner & classifier
