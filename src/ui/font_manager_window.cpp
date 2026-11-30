@@ -1187,11 +1187,11 @@ public:
         auto* badgesRow = headerCard->addChild<RowLayout>();
         badgesRow->setSpacing(metrics::s);
         badgesRow->setLayoutHints({.fillWidth = true});
+        m_userBadge = badgesRow->addChild<PillBadge>("User", FmColor::UserBadgeBackground, ColorId::Highlight);
+        m_systemBadge = badgesRow->addChild<PillBadge>("System", FmColor::SystemBadgeBackground, ColorId::Text);
         m_categoryBadge = badgesRow->addChild<PillBadge>();
         m_categoryBadge->setTrailingIcon("pencil");
         m_categoryBadge->onClicked = [this] { openCategoryMenu(); };
-        m_userBadge = badgesRow->addChild<PillBadge>("User", FmColor::UserBadgeBackground, ColorId::Highlight);
-        m_systemBadge = badgesRow->addChild<PillBadge>("System", FmColor::SystemBadgeBackground, ColorId::Text);
         m_monoBadge = badgesRow->addChild<PillBadge>("Monospace");
         m_monoBadge->setTrailingIcon("pencil");
         m_monoBadge->onClicked = [this] { openMonoMenu(); };
@@ -1628,6 +1628,7 @@ class FontManagerWindow::RootView : public FileDropArea
 public:
     RootView()
     {
+        setClipsChildren(true);
         sidebar = addChild<Sidebar>();
         fontList = addChild<FontListPane>();
         previewPane = addChild<PreviewPane>();
@@ -1653,10 +1654,19 @@ public:
         };
     }
 
+    // Every pane keeps a readable width; the window cannot be narrower than
+    // their sum, so controls never spill outside it.
+    static constexpr double kSidebarMinWidth = 210.0;
+    static constexpr double kFontListMinWidth = 300.0;
+    // Fits the badge row (scope, type, spacing, license) plus the title row.
+    static constexpr double kPreviewMinWidth = 480.0;
+    static constexpr double kMinimumWindowWidth =
+        kSidebarMinWidth + kFontListMinWidth + kPreviewMinWidth;
+
     double pane1Width() const
     {
         const double w = geometry().width;
-        return std::clamp(std::round(w * 0.22), 210.0, 300.0);
+        return std::clamp(std::round(w * 0.22), kSidebarMinWidth, 300.0);
     }
 
     Sidebar* sidebar;
@@ -1687,11 +1697,23 @@ protected:
         const double w = geometry().width;
         const double h = geometry().height;
 
-        // Ratio: Sidebar and Font List share the same width
-        const double w1 = pane1Width();
-        // const double w2 = w1;
-        const double w2 = std::round(w1 * 1.5);
-        const double w3 = std::max(0.0, w - w1 - w2);
+        // Sidebar, then the font list at 1.5x its width, then the preview.
+        // When the window is near its minimum, the font list gives way first
+        // and the sidebar second, so the preview keeps its usable width.
+        double w1 = pane1Width();
+        double w2 = std::round(w1 * 1.5);
+        double w3 = std::max(0.0, w - w1 - w2);
+
+        if (w3 < kPreviewMinWidth) {
+            const double fromList = std::min(w3 < kPreviewMinWidth ? kPreviewMinWidth - w3 : 0.0,
+                                             std::max(0.0, w2 - kFontListMinWidth));
+            w2 -= fromList;
+            w3 += fromList;
+            const double fromSidebar = std::min(std::max(0.0, kPreviewMinWidth - w3),
+                                                std::max(0.0, w1 - kSidebarMinWidth));
+            w1 -= fromSidebar;
+            w3 += fromSidebar;
+        }
 
         sidebar->setGeometry({0, 0, w1, h});
         fontList->setGeometry({w1, 0, w2, h});
@@ -1715,7 +1737,7 @@ FontManagerWindow::FontManagerWindow(std::vector<std::string> initialFiles)
 {
     m_window->setTitle("Font Manager");
     m_window->resize({1080, 680});
-    m_window->setMinimumSize({780, 520});
+    m_window->setMinimumSize({RootView::kMinimumWindowWidth, 520});
     m_window->setRestoresSize("main");
 
     auto root = std::make_unique<RootView>();
@@ -1835,10 +1857,10 @@ FontManagerWindow::FontManagerWindow(std::vector<std::string> initialFiles)
             m_database.families()[m_filteredIndices[size_t(m_selectedFiltered)]].name;
         m_confirmDialog = std::make_unique<ConfirmDialog>(
             m_window.get(), "Change license category?",
-            "Set the license category of \"" + name + "\" to \"" + licenseGroupName(group)
-                + "\"?\n\nLicense information is important. This only changes how this app groups "
-                  "the font; it does not modify the font file or its actual license terms. Make "
-                  "sure this matches the font's real license.");
+        "Set the license category of \"" + name + "\" to \"" + licenseGroupName(group)
+            + "\"?\n\nLicense information is important. This only changes how this app groups "
+              "the font; it does not modify the font file or its actual license terms. Make "
+              "sure this matches the font's real license.");
         m_confirmDialog->setConfirmText("Change");
         m_confirmDialog->onAccepted = [this, name, group] {
             m_database.setLicenseOverride(name, group);
