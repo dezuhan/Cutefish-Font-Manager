@@ -5,6 +5,7 @@ summary.md
 
 # Build directories & local toolkit prefix
 build/
+build-*/
 dist/
 AppDir/
 pkg-deb/

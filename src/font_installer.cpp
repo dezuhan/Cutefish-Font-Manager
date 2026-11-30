@@ -230,11 +230,6 @@ std::vector<std::string> buildPkexecRemoveCommand(const std::vector<std::string>
 
 } // namespace
 
-const char* scopeName(Scope scope)
-{
-    return scope == Scope::User ? "user" : "system";
-}
-
 bool Installer::isFontFile(const std::string& path)
 {
     if (!hasExtension(path))

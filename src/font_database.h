@@ -42,8 +42,6 @@ enum class Category {
 };
 
 const char* categoryName(Category category);
-// The categories in the order the sidebar shows them.
-const std::vector<Category>& allCategories();
 
 // One face of one file: what a preview draws.
 struct FaceRef
@@ -112,10 +110,6 @@ public:
     const Family* find(const std::string& name) const;
     // The faces of a file with their coverage, read once.
     const std::vector<ui::FontFace>& facesOf(const std::string& file);
-    // The characters of the family's default face, capped at `limit`.
-    std::string sampleCharacters(const Family& family, char32_t first, char32_t last, int limit);
-    // How many characters the default face covers.
-    std::size_t glyphCount(const Family& family);
 
     // Manual license group overrides, keyed by family name and saved in the
     // user config so a wrong guess from the font metadata can be corrected.

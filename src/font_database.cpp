@@ -58,15 +58,22 @@ FT_Library freeType()
 
 std::string lowercased(const std::string& text);
 
-// The OS/2 family class and PANOSE, which are how a font says what it is for.
-Category categoryOfFile(const std::string& path, const std::string& familyName)
+struct FaceScan
 {
+    Category category = Category::Other;
+    bool variable = false;
+};
+
+// Reads everything classification needs from one face, opening it once.
+FaceScan scanFace(const std::string& path, int index, const std::string& familyName)
+{
+    FaceScan scan;
     FT_Library library = freeType();
     if (!library)
-        return Category::Other;
+        return scan;
     FT_Face face = nullptr;
-    if (FT_New_Face(library, path.c_str(), 0, &face) != 0)
-        return Category::Other;
+    if (FT_New_Face(library, path.c_str(), FT_Long(index & 0xFFFF), &face) != 0 || !face)
+        return scan;
 
     int familyClass = 0;
     int panoseFamily = 0;
@@ -76,24 +83,34 @@ Category categoryOfFile(const std::string& path, const std::string& familyName)
         panoseFamily = table->panose[0];
         panoseSerif = table->panose[1];
     }
+    FT_ULong fvarLength = 0;
+    scan.variable = FT_Load_Sfnt_Table(face, FT_MAKE_TAG('f', 'v', 'a', 'r'), 0, nullptr, &fvarLength) == 0
+                    && fvarLength > 0;
     FT_Done_Face(face);
 
     // OS/2 sFamilyClass (high byte): 1-5 are Oldstyle..Slab serifs, 6 is
     // reserved, 7 is Freeform serif, 8 Sans Serif, 9 Ornamentals, 10 Script,
     // 11 reserved, 12 Symbolic.
-    if (familyClass >= 1 && familyClass <= 5)
-        return Category::Serif;
+    if (familyClass >= 1 && familyClass <= 5) {
+        scan.category = Category::Serif;
+        return scan;
+    }
     switch (familyClass) {
     case 7:
-        return Category::Serif;
+        scan.category = Category::Serif;
+        return scan;
     case 8:
-        return Category::SansSerif;
+        scan.category = Category::SansSerif;
+        return scan;
     case 9:
-        return Category::Display;
+        scan.category = Category::Display;
+        return scan;
     case 10:
-        return Category::Script;
+        scan.category = Category::Script;
+        return scan;
     case 12:
-        return Category::Symbol;
+        scan.category = Category::Symbol;
+        return scan;
     default:
         break;
     }
@@ -102,17 +119,24 @@ Category categoryOfFile(const std::string& path, const std::string& familyName)
     // usually filled in.
     switch (panoseFamily) {
     case 2: // Latin Text
-        if (panoseSerif >= 2 && panoseSerif <= 10)
-            return Category::Serif;
-        if (panoseSerif >= 11 && panoseSerif <= 15)
-            return Category::SansSerif;
+        if (panoseSerif >= 2 && panoseSerif <= 10) {
+            scan.category = Category::Serif;
+            return scan;
+        }
+        if (panoseSerif >= 11 && panoseSerif <= 15) {
+            scan.category = Category::SansSerif;
+            return scan;
+        }
         break;
     case 3: // Latin Hand Written
-        return Category::HandWritten;
+        scan.category = Category::HandWritten;
+        return scan;
     case 4: // Latin Decorative
-        return Category::Display;
+        scan.category = Category::Display;
+        return scan;
     case 5: // Latin Symbol
-        return Category::Symbol;
+        scan.category = Category::Symbol;
+        return scan;
     default:
         break;
     }
@@ -121,34 +145,18 @@ Category categoryOfFile(const std::string& path, const std::string& familyName)
     const std::string name = lowercased(familyName);
     const auto has = [&name](const char* word) { return name.find(word) != std::string::npos; };
     if (has("hand") || has("cursive") || has("handwriting"))
-        return Category::HandWritten;
-    if (has("script"))
-        return Category::Script;
-    if (has("symbol") || has("emoji") || has("dingbat"))
-        return Category::Symbol;
-    if (has("display") || has("decor"))
-        return Category::Display;
-    if (has("sans"))
-        return Category::SansSerif;
-    if (has("serif"))
-        return Category::Serif;
-    return Category::Other;
-}
-
-bool isVariableFile(const std::string& path, int index)
-{
-    FT_Library library = freeType();
-    if (!library)
-        return false;
-    FT_Face face = nullptr;
-    if (FT_New_Face(library, path.c_str(), FT_Long(index & 0xFFFF), &face) != 0 || !face)
-        return false;
-    FT_ULong length = 0;
-    const bool variable =
-        FT_Load_Sfnt_Table(face, FT_MAKE_TAG('f', 'v', 'a', 'r'), 0, nullptr, &length) == 0
-        && length > 0;
-    FT_Done_Face(face);
-    return variable;
+        scan.category = Category::HandWritten;
+    else if (has("script"))
+        scan.category = Category::Script;
+    else if (has("symbol") || has("emoji") || has("dingbat"))
+        scan.category = Category::Symbol;
+    else if (has("display") || has("decor"))
+        scan.category = Category::Display;
+    else if (has("sans"))
+        scan.category = Category::SansSerif;
+    else if (has("serif"))
+        scan.category = Category::Serif;
+    return scan;
 }
 
 std::string lowercased(const std::string& text);
@@ -261,14 +269,6 @@ const char* categoryName(Category category)
         break;
     }
     return "Other";
-}
-
-const std::vector<Category>& allCategories()
-{
-    static const std::vector<Category> categories = {Category::SansSerif, Category::Serif, Category::Display,
-                                                     Category::Script, Category::Symbol, Category::HandWritten,
-                                                     Category::Other};
-    return categories;
 }
 
 std::string userFontDirectory()
@@ -487,8 +487,9 @@ void Database::classify(Family& family)
     if (family.faces.empty())
         return;
     const FaceRef& face = family.faces[size_t(family.defaultFace)];
-    family.category = categoryOfFile(face.file, family.name);
-    family.variable = isVariableFile(face.file, face.index);
+    const FaceScan scan = scanFace(face.file, face.index, family.name);
+    family.category = scan.category;
+    family.variable = scan.variable;
     const FaceMetadata meta = readFaceMetadata(face.file, face.index);
     family.licenseGroup = classifyLicenseGroup(meta);
 
@@ -589,46 +590,6 @@ const std::vector<ui::FontFace>& Database::facesOf(const std::string& file)
     if (found == m_facesByFile.end())
         found = m_facesByFile.emplace(file, ui::readFontFaces(file)).first;
     return found->second;
-}
-
-namespace {
-
-const ui::FontFace* faceIn(const std::vector<ui::FontFace>& faces, const FaceRef& wanted)
-{
-    for (const ui::FontFace& face : faces) {
-        if (!wanted.postScriptName.empty() && face.postScriptName == wanted.postScriptName)
-            return &face;
-        if (face.index == wanted.index)
-            return &face;
-    }
-    return faces.empty() ? nullptr : &faces.front();
-}
-
-} // namespace
-
-std::string Database::sampleCharacters(const Family& family, char32_t first, char32_t last, int limit)
-{
-    if (family.faces.empty())
-        return {};
-    const FaceRef& reference = family.face(family.defaultFace);
-    const std::vector<ui::FontFace>& faces = facesOf(reference.file);
-    const ui::FontFace* face = faceIn(faces, reference);
-    return face ? face->characters(first, last, limit) : std::string();
-}
-
-std::size_t Database::glyphCount(const Family& family)
-{
-    if (family.faces.empty())
-        return 0;
-    const FaceRef& reference = family.face(family.defaultFace);
-    const std::vector<ui::FontFace>& faces = facesOf(reference.file);
-    const ui::FontFace* face = faceIn(faces, reference);
-    if (!face)
-        return 0;
-    std::size_t count = 0;
-    for (const auto& [start, end] : face->coverage)
-        count += std::size_t(end - start) + 1;
-    return count;
 }
 
 namespace {

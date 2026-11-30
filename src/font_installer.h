@@ -15,8 +15,6 @@ enum class Scope {
     System,
 };
 
-const char* scopeName(Scope scope);
-
 struct InstallOutcome
 {
     bool ok = false;

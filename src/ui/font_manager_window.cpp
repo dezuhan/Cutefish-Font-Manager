@@ -70,6 +70,7 @@ enum class CollectionId {
     Script,
     Symbol,
     HandWritten,
+    Other,
     Ttf,
     Otf,
     Ttc,
@@ -137,6 +138,8 @@ bool matchesCollection(const Family& fam, CollectionId c)
         return fam.category == Category::Symbol;
     case CollectionId::HandWritten:
         return fam.category == Category::HandWritten;
+    case CollectionId::Other:
+        return fam.category == Category::Other;
     case CollectionId::Ttf:
         return fam.anyTtf();
     case CollectionId::Otf:
@@ -773,6 +776,7 @@ public:
             if (f.category == Category::Script) ++m_counts[int(CollectionId::Script)];
             if (f.category == Category::Symbol) ++m_counts[int(CollectionId::Symbol)];
             if (f.category == Category::HandWritten) ++m_counts[int(CollectionId::HandWritten)];
+            if (f.category == Category::Other) ++m_counts[int(CollectionId::Other)];
             if (f.anyTtf()) ++m_counts[int(CollectionId::Ttf)];
             if (f.anyOtf()) ++m_counts[int(CollectionId::Otf)];
             if (f.anyTtc()) ++m_counts[int(CollectionId::Ttc)];
@@ -807,6 +811,7 @@ public:
         case CollectionId::Script: return "Script";
         case CollectionId::Symbol: return "Symbol";
         case CollectionId::HandWritten: return "Hand Written";
+        case CollectionId::Other: return "Other";
         case CollectionId::Ttf: return "TTF Fonts";
         case CollectionId::Otf: return "OTF Fonts";
         case CollectionId::Ttc: return "TTC Collections";
@@ -916,6 +921,7 @@ private:
         addCollectionRow(collections, CollectionId::Script, "list", "Script");
         addCollectionRow(collections, CollectionId::Symbol, "list", "Symbol");
         addCollectionRow(collections, CollectionId::HandWritten, "list", "Hand Written");
+        addCollectionRow(collections, CollectionId::Other, "list", "Other");
 
         auto* types = addSection("File Types");
         addCollectionRow(types, CollectionId::Ttf, "folder", "TTF");
@@ -1471,8 +1477,8 @@ private:
         m_categoryMenu = std::make_unique<Menu>();
 
         static constexpr Category categories[] = {
-            Category::SansSerif, Category::Serif,       Category::Display, Category::Script,
-            Category::Symbol,    Category::HandWritten, Category::Other,
+            Category::SansSerif, Category::Serif,    Category::Display,
+            Category::Script,    Category::Symbol,   Category::HandWritten,
         };
         for (Category category : categories) {
             const size_t index = m_categoryMenu->addItem(

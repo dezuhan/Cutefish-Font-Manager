@@ -43,6 +43,8 @@ version is created automatically.
 
 - Font classification now falls back to the OS/2 PANOSE data and family-name
   heuristics when `sFamilyClass` is unset, which is the case for most fonts.
+- Classification reads each font file once instead of twice, so the first scan
+  is faster.
 - The category and license badges show a pencil and open their override menus
   when clicked.
 - License and category changes ask for confirmation before they are applied,
@@ -63,6 +65,7 @@ version is created automatically.
   (`src/font_preview_cache.*`).
 - Variable font collection in the sidebar, detected from the `fvar` table.
 - Hand Written font category.
+- Other collection for fonts whose category cannot be detected.
 - Manual license and font category overrides per family, saved in the user
   config.
 
