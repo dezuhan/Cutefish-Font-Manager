@@ -2,10 +2,13 @@ name: Build & Package (.deb + AppImage)
 
 on:
   push:
-    branches: [main, master]
+    branches: [stable, main, master, "v*"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-debian-and-appimage:
@@ -27,6 +30,34 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine version and whether to release
+        id: version
+        shell: bash
+        run: |
+          version=$(awk '$1 == "VERSION" { print $2; exit }' CMakeLists.txt)
+          if [ -z "$version" ]; then
+            echo "Could not read VERSION from CMakeLists.txt" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          should_release=false
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            should_release=true
+          elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            should_release=true
+          elif [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            previous=$(git show HEAD^:CMakeLists.txt 2>/dev/null \
+              | awk '$1 == "VERSION" { print $2; exit }' || true)
+            if [ "$version" != "$previous" ]; then
+              should_release=true
+            fi
+          fi
+          echo "should_release=$should_release" >> "$GITHUB_OUTPUT"
+          echo "Version $version, release=$should_release"
 
       - name: Ensure cutefish-toolkit source is present
         run: |
@@ -67,8 +98,9 @@ jobs:
           cmake --build build -j"$(nproc)"
 
       - name: Package .deb
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION=$(awk '$1 == "VERSION" { print $2; exit }' CMakeLists.txt)
           ARCH=$(dpkg --print-architecture)
           PKG_DIR="pkg-deb"
 
@@ -97,8 +129,9 @@ jobs:
           dpkg-deb --build --root-owner-group "$PKG_DIR" "dist/cutefish-font-manager_${VERSION}_${ARCH}.deb"
 
       - name: Package .AppImage
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION=$(awk '$1 == "VERSION" { print $2; exit }' CMakeLists.txt)
           APPDIR="$PWD/AppDir"
 
           rm -rf "$APPDIR"
@@ -144,8 +177,43 @@ jobs:
           name: cutefish-font-manager-packages
           path: dist/*
 
-      - name: Publish GitHub Release on tag
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Build draft release notes
+        id: notes
+        if: steps.version.outputs.should_release == 'true' && github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          body="Packages for version ${version} (amd64)."$'\n\n'
+          body+="- \`.deb\` - Debian/Ubuntu package"$'\n'
+          body+="- \`.AppImage\` - portable build"$'\n'
+
+          if [ -f CHANGELOG.md ]; then
+            section=$(awk -v v="$version" '
+              $0 ~ "^## \\["v"\\]" { flag = 1; next }
+              flag && /^## \[/ { exit }
+              flag { print }
+            ' CHANGELOG.md)
+            if [ -n "$section" ]; then
+              body+=$'\n'"## What changed"$'\n'"${section}"
+            fi
+          fi
+
+          {
+            echo "body<<EOF"
+            echo "$body"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create or update draft release
+        if: steps.version.outputs.should_release == 'true' && github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          tag_name: v${{ steps.version.outputs.version }}
+          name: Cutefish Font Manager v${{ steps.version.outputs.version }}
+          body: ${{ steps.notes.outputs.body }}
+          draft: true
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: |
+            dist/*.deb
+            dist/*.AppImage

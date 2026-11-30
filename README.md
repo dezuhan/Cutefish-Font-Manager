@@ -27,6 +27,7 @@ Browse, preview, inspect glyphs, install, remove, and move fonts between User an
 ```text
 cutefish-font-manager/
 ├── .github/workflows/build.yml   # GitHub Actions CI: builds .deb & .AppImage
+├── CHANGELOG.md                  # Version history and release rules
 ├── CMakeLists.txt                # Build config (C++20 + CMake)
 ├── cutefish-font-manager.desktop
 ├── assets/
@@ -103,16 +104,19 @@ This repository includes an automated GitHub Actions workflow at [`.github/workf
 - `cutefish-font-manager_<version>_amd64.deb`
 - `cutefish-font-manager-<version>-x86_64.AppImage`
 
-### Triggering a Release
+### Release Process
 
-Push a version tag to automatically publish `.deb` and `.AppImage` to **GitHub Releases**:
+Version bumps are governed by the rules in [CHANGELOG.md](CHANGELOG.md). In short:
 
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+1. Confirm the target version.
+2. Create a branch named `vX.Y.Z` from `stable`.
+3. Update `VERSION` in `CMakeLists.txt` and add the matching `CHANGELOG.md` entry.
+4. Build and test locally, then push the version branch after approval.
 
-You can also download build artifacts from any push or manual run in the **Actions** tab.
+When the version changes, CI builds the packages and creates (or updates) a
+**draft** GitHub Release for `vX.Y.Z` with the `.deb` and `.AppImage` already
+attached. Review the draft and publish it manually. Build artifacts are also
+available from any run in the **Actions** tab.
 
 ---
 
