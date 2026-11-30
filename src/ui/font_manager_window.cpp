@@ -1182,12 +1182,14 @@ public:
         badgesRow->setSpacing(metrics::s);
         badgesRow->setLayoutHints({.fillWidth = true});
         m_categoryBadge = badgesRow->addChild<PillBadge>();
+        m_categoryBadge->setTrailingIcon("pencil");
         m_categoryBadge->onClicked = [this] { openCategoryMenu(); };
         m_userBadge = badgesRow->addChild<PillBadge>("User", FmColor::UserBadgeBackground, ColorId::Highlight);
         m_systemBadge = badgesRow->addChild<PillBadge>("System", FmColor::SystemBadgeBackground, ColorId::Text);
         m_monoBadge = badgesRow->addChild<PillBadge>("Monospace");
         m_licenseBadge = badgesRow->addChild<PillBadge>();
         m_licenseBadge->setIcon("license");
+        m_licenseBadge->setTrailingIcon("pencil");
         m_licenseBadge->setVisible(false);
         m_licenseBadge->onClicked = [this] { openLicenseMenu(); };
         badgesRow->addChild<View>()->setLayoutHints({.fillWidth = true});
@@ -1784,10 +1786,20 @@ FontManagerWindow::FontManagerWindow(std::vector<std::string> initialFiles)
             return;
         const std::string name =
             m_database.families()[m_filteredIndices[size_t(m_selectedFiltered)]].name;
-        m_database.setLicenseOverride(name, group);
-        m_root->sidebar->updateCounts(m_database);
-        m_pendingSelectFamily = name;
-        applyFilter();
+        m_confirmDialog = std::make_unique<ConfirmDialog>(
+            m_window.get(), "Change license category?",
+            "Set the license category of \"" + name + "\" to \"" + licenseGroupName(group)
+                + "\"?\n\nLicense information is important. This only changes how this app groups "
+                  "the font; it does not modify the font file or its actual license terms. Make "
+                  "sure this matches the font's real license.");
+        m_confirmDialog->setConfirmText("Change");
+        m_confirmDialog->onAccepted = [this, name, group] {
+            m_database.setLicenseOverride(name, group);
+            m_root->sidebar->updateCounts(m_database);
+            m_pendingSelectFamily = name;
+            applyFilter();
+        };
+        m_confirmDialog->show();
     };
     m_root->previewPane->onLicenseReset = [this] {
         if (m_selectedFiltered < 0 || m_selectedFiltered >= int(m_filteredIndices.size()))
@@ -1804,10 +1816,19 @@ FontManagerWindow::FontManagerWindow(std::vector<std::string> initialFiles)
             return;
         const std::string name =
             m_database.families()[m_filteredIndices[size_t(m_selectedFiltered)]].name;
-        m_database.setCategoryOverride(name, category);
-        m_root->sidebar->updateCounts(m_database);
-        m_pendingSelectFamily = name;
-        applyFilter();
+        m_confirmDialog = std::make_unique<ConfirmDialog>(
+            m_window.get(), "Move to another collection?",
+            "Move \"" + name + "\" to the \"" + categoryName(category)
+                + "\" collection?\n\nThis only changes how this app organizes the font. It does "
+                  "not modify the font file.");
+        m_confirmDialog->setConfirmText("Move");
+        m_confirmDialog->onAccepted = [this, name, category] {
+            m_database.setCategoryOverride(name, category);
+            m_root->sidebar->updateCounts(m_database);
+            m_pendingSelectFamily = name;
+            applyFilter();
+        };
+        m_confirmDialog->show();
     };
     m_root->previewPane->onCategoryReset = [this] {
         if (m_selectedFiltered < 0 || m_selectedFiltered >= int(m_filteredIndices.size()))

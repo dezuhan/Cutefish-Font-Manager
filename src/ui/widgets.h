@@ -86,6 +86,7 @@ public:
 
     void setText(std::string text);
     void setIcon(std::string iconName);
+    void setTrailingIcon(std::string iconName);
     void setColors(cutefish::ui::ColorRecipe background, cutefish::ui::ColorRecipe foreground);
 
     cutefish::ui::SizeF sizeHint() const override;
@@ -101,6 +102,7 @@ protected:
 
 private:
     cutefish::ui::Icon* m_icon = nullptr;
+    cutefish::ui::Icon* m_trailingIcon = nullptr;
     cutefish::ui::Label* m_label;
     cutefish::ui::ColorRecipe m_background;
     cutefish::ui::ColorRecipe m_foreground;

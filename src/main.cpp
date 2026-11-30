@@ -22,6 +22,9 @@ static constexpr const char* kCloseSvg =
 static constexpr const char* kLicenseSvg =
     R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v12"/><path d="M5 14h6"/><path d="M3 5l5-1.5L13 5"/><path d="M3 5l-1.5 4.5a1.8 1.8 0 0 0 3 0L3 5z"/><path d="M13 5l-1.5 4.5a1.8 1.8 0 0 0 3 0L13 5z"/></svg>)";
 
+static constexpr const char* kPencilSvg =
+    R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5l2 2L5 13H3v-2z"/><path d="M10 4l2 2"/></svg>)";
+
 int main(int argc, char** argv)
 {
     base::CommandLineParser parser;
@@ -38,6 +41,7 @@ int main(int argc, char** argv)
     ui::Icon::registerGlyph("refresh", kRefreshSvg);
     ui::Icon::registerGlyph("close", kCloseSvg);
     ui::Icon::registerGlyph("license", kLicenseSvg);
+    ui::Icon::registerGlyph("pencil", kPencilSvg);
 
     fm::FontManagerWindow window(parser.positionalArguments());
     window.show();

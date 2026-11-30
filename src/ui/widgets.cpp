@@ -112,6 +112,24 @@ void PillBadge::setIcon(std::string iconName)
     requestLayout();
 }
 
+void PillBadge::setTrailingIcon(std::string iconName)
+{
+    if (iconName.empty()) {
+        if (m_trailingIcon)
+            m_trailingIcon->setVisible(false);
+        requestLayout();
+        return;
+    }
+    if (!m_trailingIcon) {
+        m_trailingIcon = addChild<Icon>(std::move(iconName), 12);
+        m_trailingIcon->setColor(m_foreground);
+    } else {
+        m_trailingIcon->setName(std::move(iconName));
+        m_trailingIcon->setVisible(true);
+    }
+    requestLayout();
+}
+
 void PillBadge::setColors(ColorRecipe background, ColorRecipe foreground)
 {
     m_background = std::move(background);
@@ -119,6 +137,8 @@ void PillBadge::setColors(ColorRecipe background, ColorRecipe foreground)
     m_label->setColor(m_foreground);
     if (m_icon)
         m_icon->setColor(m_foreground);
+    if (m_trailingIcon)
+        m_trailingIcon->setColor(m_foreground);
     requestPaint();
 }
 
@@ -126,19 +146,26 @@ SizeF PillBadge::sizeHint() const
 {
     const SizeF s = m_label->sizeHint();
     const double iconW = (m_icon && m_icon->isVisible()) ? 12.0 + 4.0 : 0.0;
-    return {std::ceil(s.width) + 16 + iconW, std::max(22.0, std::ceil(s.height) + 6)};
+    const double trailingW = (m_trailingIcon && m_trailingIcon->isVisible()) ? 12.0 + 4.0 : 0.0;
+    return {std::ceil(s.width) + 16 + iconW + trailingW, std::max(22.0, std::ceil(s.height) + 6)};
 }
 
 void PillBadge::layout()
 {
     const double h = geometry().height;
+    const double iconSize = 12;
     double x = 8;
     if (m_icon && m_icon->isVisible()) {
-        const double iconSize = 12;
         m_icon->setGeometry({x, std::round((h - iconSize) / 2.0), iconSize, iconSize});
         x += iconSize + 4;
     }
-    m_label->setGeometry({x, 0, std::max(0.0, geometry().width - x - 8), h});
+    double trailingW = 0;
+    if (m_trailingIcon && m_trailingIcon->isVisible()) {
+        trailingW = iconSize + 4;
+        m_trailingIcon->setGeometry({geometry().width - 8 - iconSize,
+                                     std::round((h - iconSize) / 2.0), iconSize, iconSize});
+    }
+    m_label->setGeometry({x, 0, std::max(0.0, geometry().width - x - 8 - trailingW), h});
 }
 
 void PillBadge::paint(Painter& painter)
