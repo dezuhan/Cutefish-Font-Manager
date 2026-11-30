@@ -79,6 +79,8 @@ version is created automatically.
 
 ### Fixed
 
+- The window keeps a minimum width so the sidebar, font list, and preview
+  badges and controls never spill outside it.
 - Heap-use-after-free when clicking sidebar collection or repository rows.
 - Crash in the glyph grid when a font covers control separators or
   noncharacters (for example U+2028).
