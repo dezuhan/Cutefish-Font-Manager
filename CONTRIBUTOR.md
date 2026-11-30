@@ -54,6 +54,7 @@ version is created automatically.
 - Background font preview cache for online repositories
   (`src/font_preview_cache.*`).
 - Variable font collection in the sidebar, detected from the `fvar` table.
+- Manual license category overrides per font family, saved in the user config.
 
 ### Fixed
 

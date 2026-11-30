@@ -24,6 +24,7 @@
 #include <hb-ot.h>
 
 #include "base/paths.h"
+#include "base/settings.h"
 #include "base/strings.h"
 
 namespace fm {
@@ -104,6 +105,42 @@ bool isVariableFile(const std::string& path, int index)
         && length > 0;
     FT_Done_Face(face);
     return variable;
+}
+
+std::string lowercased(const std::string& text);
+
+std::string configFilePath()
+{
+    return cutefish::base::paths::cutefishConfig("font-manager");
+}
+
+std::string licenseOverrideKey(const std::string& family)
+{
+    std::string key = lowercased(family);
+    std::replace(key.begin(), key.end(), '/', '_');
+    return key;
+}
+
+const char* licenseGroupKey(LicenseGroup group)
+{
+    switch (group) {
+    case LicenseGroup::Personal: return "personal";
+    case LicenseGroup::Commercial: return "commercial";
+    case LicenseGroup::OpenFont: return "openfont";
+    case LicenseGroup::Unknown: break;
+    }
+    return "unknown";
+}
+
+LicenseGroup parseLicenseGroup(const std::string& value)
+{
+    if (value == "personal")
+        return LicenseGroup::Personal;
+    if (value == "commercial")
+        return LicenseGroup::Commercial;
+    if (value == "openfont")
+        return LicenseGroup::OpenFont;
+    return LicenseGroup::Unknown;
 }
 
 std::string lowercased(const std::string& text)
@@ -245,6 +282,13 @@ std::string Family::fileOf(const FaceRef& face) const
 void Database::scan()
 {
     m_families.clear();
+    m_licenseOverrides.clear();
+    {
+        cutefish::base::Settings settings(configFilePath());
+        for (const std::string& key : settings.childKeys("LicenseOverrides"))
+            m_licenseOverrides[key] =
+                parseLicenseGroup(settings.stringValue("LicenseOverrides/" + key));
+    }
 
     FcConfig* config = FcInitLoadConfigAndFonts();
     if (!config)
@@ -365,6 +409,46 @@ void Database::classify(Family& family)
     family.variable = isVariableFile(face.file, face.index);
     const FaceMetadata meta = readFaceMetadata(face.file, face.index);
     family.licenseGroup = classifyLicenseGroup(meta);
+
+    const auto override = m_licenseOverrides.find(licenseOverrideKey(family.name));
+    if (override != m_licenseOverrides.end())
+        family.licenseGroup = override->second;
+}
+
+std::optional<LicenseGroup> Database::licenseOverride(const std::string& family) const
+{
+    const auto it = m_licenseOverrides.find(licenseOverrideKey(family));
+    if (it == m_licenseOverrides.end())
+        return std::nullopt;
+    return it->second;
+}
+
+void Database::setLicenseOverride(const std::string& family, LicenseGroup group)
+{
+    const std::string key = licenseOverrideKey(family);
+    m_licenseOverrides[key] = group;
+
+    cutefish::base::Settings settings(configFilePath());
+    settings.setValue("LicenseOverrides/" + key, licenseGroupKey(group));
+
+    for (Family& entry : m_families) {
+        if (licenseOverrideKey(entry.name) == key)
+            entry.licenseGroup = group;
+    }
+}
+
+void Database::clearLicenseOverride(const std::string& family)
+{
+    const std::string key = licenseOverrideKey(family);
+    m_licenseOverrides.erase(key);
+
+    cutefish::base::Settings settings(configFilePath());
+    settings.remove("LicenseOverrides/" + key);
+
+    for (Family& entry : m_families) {
+        if (licenseOverrideKey(entry.name) == key)
+            classify(entry);
+    }
 }
 
 const Family* Database::find(const std::string& name) const
@@ -795,6 +879,17 @@ std::string classifyLicense(const FaceMetadata& metadata)
 LicenseGroup classifyLicenseGroup(const FaceMetadata& metadata)
 {
     return analyzeLicense(metadata).group;
+}
+
+const char* licenseGroupName(LicenseGroup group)
+{
+    switch (group) {
+    case LicenseGroup::Personal: return "Personal Use";
+    case LicenseGroup::Commercial: return "Commercial";
+    case LicenseGroup::OpenFont: return "Open Font / OFL";
+    case LicenseGroup::Unknown: break;
+    }
+    return "Unknown";
 }
 
 } // namespace fm

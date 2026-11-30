@@ -28,6 +28,8 @@ enum class LicenseGroup {
     OpenFont,
 };
 
+const char* licenseGroupName(LicenseGroup group);
+
 // The OS/2 sFamilyClass family, which is what font managers group by.
 enum class Category {
     Other,
@@ -114,11 +116,18 @@ public:
     // How many characters the default face covers.
     std::size_t glyphCount(const Family& family);
 
+    // Manual license group overrides, keyed by family name and saved in the
+    // user config so a wrong guess from the font metadata can be corrected.
+    std::optional<LicenseGroup> licenseOverride(const std::string& family) const;
+    void setLicenseOverride(const std::string& family, LicenseGroup group);
+    void clearLicenseOverride(const std::string& family);
+
 private:
     void classify(Family& family);
 
     std::vector<Family> m_families;
     std::map<std::string, std::vector<ui::FontFace>> m_facesByFile;
+    std::map<std::string, LicenseGroup> m_licenseOverrides;
 };
 
 // Where a font file lives.

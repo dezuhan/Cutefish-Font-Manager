@@ -1094,6 +1094,8 @@ public:
         m_familyTitle->setVerticallyCentered(true);
         m_familyTitle->setLayoutHints({.fillWidth = true});
 
+        m_licenseBtn = titleActionRow->addChild<Button>("Edit License");
+        m_licenseBtn->onClicked = [this] { openLicenseMenu(); };
         m_moveScopeBtn = titleActionRow->addChild<Button>("Move to System");
         m_moveScopeBtn->onClicked = [this] {
             if (onMoveScope)
@@ -1230,6 +1232,9 @@ public:
         m_monoBadge->setVisible(family->monospace);
 
         m_familyTitle->setText(family->name);
+        m_currentFamily = family->name;
+        m_currentLicenseGroup = family->licenseGroup;
+        m_hasLicenseOverride = db.licenseOverride(family->name).has_value();
         if (family->anyUser()) {
             m_moveScopeBtn->setText("Move to System");
             m_moveScopeBtn->setVisible(true);
@@ -1254,7 +1259,9 @@ public:
         m_preview->setFace(face.file, face.index);
 
         const FaceMetadata meta = readFaceMetadata(face.file, face.index);
-        const std::string licenseBadgeText = classifyLicense(meta);
+        const std::string licenseBadgeText =
+            m_hasLicenseOverride ? std::string(licenseGroupName(family->licenseGroup))
+                                 : classifyLicense(meta);
         if (!licenseBadgeText.empty()) {
             m_licenseBadge->setText(licenseBadgeText);
             m_licenseBadge->setVisible(true);
@@ -1334,6 +1341,8 @@ public:
     std::function<void()> onMoveScope;
     std::function<void()> onUninstall;
     std::function<void()> onDownloadRepoItem;
+    std::function<void(LicenseGroup)> onLicenseChanged;
+    std::function<void()> onLicenseReset;
 
 protected:
     void paint(Painter& painter) override
@@ -1342,6 +1351,40 @@ protected:
     }
 
 private:
+    void openLicenseMenu()
+    {
+        if (m_currentFamily.empty())
+            return;
+        m_licenseMenu = std::make_unique<Menu>();
+
+        struct Choice
+        {
+            LicenseGroup group;
+            const char* label;
+        };
+        static constexpr Choice choices[] = {
+            {LicenseGroup::Personal, "Personal Use"},
+            {LicenseGroup::Commercial, "Commercial"},
+            {LicenseGroup::OpenFont, "Open Font / OFL"},
+            {LicenseGroup::Unknown, "Unknown"},
+        };
+        for (const Choice& choice : choices) {
+            const size_t index = m_licenseMenu->addItem(choice.label, [this, group = choice.group] {
+                if (onLicenseChanged)
+                    onLicenseChanged(group);
+            });
+            m_licenseMenu->setItemChecked(index, m_currentLicenseGroup == choice.group);
+        }
+        if (m_hasLicenseOverride) {
+            m_licenseMenu->addSeparator();
+            m_licenseMenu->addItem("Reset to detected license", [this] {
+                if (onLicenseReset)
+                    onLicenseReset();
+            });
+        }
+        m_licenseMenu->popupFor(m_licenseBtn);
+    }
+
     Label* m_emptyLabel;
     ColumnLayout* m_installedBody;
     PillBadge* m_categoryBadge;
@@ -1350,8 +1393,13 @@ private:
     PillBadge* m_monoBadge;
     PillBadge* m_licenseBadge;
     Label* m_familyTitle;
+    Button* m_licenseBtn;
     Button* m_moveScopeBtn;
     Button* m_uninstallBtn;
+    std::unique_ptr<Menu> m_licenseMenu;
+    std::string m_currentFamily;
+    LicenseGroup m_currentLicenseGroup = LicenseGroup::Unknown;
+    bool m_hasLicenseOverride = false;
     ComboBox* m_faceCombo;
     Slider* m_sizeSlider;
     Label* m_sizeLabel;
@@ -1589,6 +1637,26 @@ FontManagerWindow::FontManagerWindow(std::vector<std::string> initialFiles)
         if (m_selectedFiltered < 0 || m_selectedFiltered >= int(m_filteredIndices.size()))
             return;
         confirmUninstall(m_database.families()[m_filteredIndices[size_t(m_selectedFiltered)]]);
+    };
+    m_root->previewPane->onLicenseChanged = [this](LicenseGroup group) {
+        if (m_selectedFiltered < 0 || m_selectedFiltered >= int(m_filteredIndices.size()))
+            return;
+        const std::string name =
+            m_database.families()[m_filteredIndices[size_t(m_selectedFiltered)]].name;
+        m_database.setLicenseOverride(name, group);
+        m_root->sidebar->updateCounts(m_database);
+        m_pendingSelectFamily = name;
+        applyFilter();
+    };
+    m_root->previewPane->onLicenseReset = [this] {
+        if (m_selectedFiltered < 0 || m_selectedFiltered >= int(m_filteredIndices.size()))
+            return;
+        const std::string name =
+            m_database.families()[m_filteredIndices[size_t(m_selectedFiltered)]].name;
+        m_database.clearLicenseOverride(name);
+        m_root->sidebar->updateCounts(m_database);
+        m_pendingSelectFamily = name;
+        applyFilter();
     };
     m_root->previewPane->onDownloadRepoItem = [this] {
         if (m_root->repoDownloading || m_root->selectedRepoItem < 0 ||

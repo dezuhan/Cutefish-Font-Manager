@@ -17,6 +17,7 @@ Browse, preview, inspect glyphs, install, remove, and move fonts between User an
 - **Glyph Coverage Map**: Inspect all Unicode glyphs covered by any font face.
 - **Local & Drag-and-Drop Install**: Install `.ttf`, `.otf`, `.ttc`, `.otc` files or entire folders into User (`~/.local/share/fonts`) or System (`/usr/share/fonts`) directories, organized into `<Family>/` folders.
 - **Move Between User & System**: Easily move installed font families between `User` and `System` scopes (`Move to System` / `Move to User`).
+- **Manual License Override**: Correct a misdetected license category (Personal, Commercial, Open Font, Unknown) for any family; the choice is saved in the user config.
 - **Single-Prompt Bulk Polkit Auth**: Bulk system installs, removals, and moves authenticate once via `pkexec`.
 - **Online Font Repositories**: Built-in **Google Fonts** catalog plus support for adding and removing custom **GitHub** font repositories.
 
