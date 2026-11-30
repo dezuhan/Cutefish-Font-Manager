@@ -32,7 +32,7 @@ private:
 
     std::string m_path;
     int m_index = 0;
-    std::vector<std::string> m_glyphs;
+    std::vector<char32_t> m_codepoints;
     std::unique_ptr<cutefish::ui::FontSample> m_sample;
 };
 

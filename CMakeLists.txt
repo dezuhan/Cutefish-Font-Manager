@@ -20,19 +20,21 @@ endif()
 include(GNUInstallDirs)
 
 # Prefer the local .toolkit-prefix if present.
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../.toolkit-prefix/lib/cmake/CutefishToolkit")
-    list(PREPEND CMAKE_PREFIX_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../.toolkit-prefix")
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.toolkit-prefix/lib/cmake/CutefishToolkit")
+    list(PREPEND CMAKE_PREFIX_PATH "${CMAKE_CURRENT_SOURCE_DIR}/.toolkit-prefix")
 endif()
 
 find_package(CutefishToolkit REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(Fontconfig REQUIRED IMPORTED_TARGET fontconfig)
 pkg_check_modules(Freetype REQUIRED IMPORTED_TARGET freetype2)
+pkg_check_modules(HarfBuzz REQUIRED IMPORTED_TARGET harfbuzz)
 
 add_executable(cutefish-font-manager
     src/main.cpp
     src/font_database.cpp
     src/font_installer.cpp
+    src/font_preview_cache.cpp
     src/font_repository.cpp
     src/ui/colors.cpp
     src/ui/widgets.cpp
@@ -50,6 +52,7 @@ target_link_libraries(cutefish-font-manager PRIVATE
     Cutefish::Toolkit
     PkgConfig::Fontconfig
     PkgConfig::Freetype
+    PkgConfig::HarfBuzz
 )
 
 target_compile_definitions(cutefish-font-manager PRIVATE
@@ -64,12 +67,12 @@ install(FILES cutefish-font-manager.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
 )
 
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/icons/icon.png")
-    install(FILES icons/icon.png
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/icon.png")
+    install(FILES assets/icons/icon.png
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
         RENAME cutefish-font-manager.png
     )
-    install(FILES icons/icon.png
+    install(FILES assets/icons/icon.png
         DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps
         RENAME cutefish-font-manager.png
     )

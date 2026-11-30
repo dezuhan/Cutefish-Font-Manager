@@ -1,0 +1,3 @@
+[submodule "cutefish-toolkit"]
+	path = cutefish-toolkit
+	url = https://github.com/cutefishos/cutefish-toolkit.git

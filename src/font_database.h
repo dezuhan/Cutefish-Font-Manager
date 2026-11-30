@@ -20,6 +20,14 @@ namespace fm {
 namespace base = cutefish::base;
 namespace ui = cutefish::ui;
 
+// High-level license grouping for sidebar filtering.
+enum class LicenseGroup {
+    Unknown,
+    Personal,
+    Commercial,
+    OpenFont,
+};
+
 // The OS/2 sFamilyClass family, which is what font managers group by.
 enum class Category {
     Other,
@@ -66,6 +74,7 @@ struct Family
 {
     std::string name;
     Category category = Category::Other;
+    LicenseGroup licenseGroup = LicenseGroup::Unknown;
     bool monospace = false;
     // Every face of every file, upright first and by weight.
     std::vector<FaceRef> faces;
@@ -123,5 +132,29 @@ std::string userFontDirectory();
 std::string systemFontDirectory();
 // A family name made safe for one directory: no slashes, no leading dot.
 std::string directoryNameForFamily(const std::string& family);
+
+// Detailed SFNT + OpenType metadata read on demand for the selected face.
+struct FaceMetadata
+{
+    std::string version;
+    std::string copyright;
+    std::string manufacturer;
+    std::string designer;
+    std::string license;
+    std::string licenseUrl;
+    bool colorGlyphs = false;
+    std::string layoutFeatures;
+};
+
+// Reads SFNT name strings, color glyph flag, and OpenType layout features.
+FaceMetadata readFaceMetadata(const std::string& file, int faceIndex);
+
+// Classifies license metadata into a short 1-2 word badge label
+// (e.g. "SIL OFL", "Personal Use", "Commercial", "MIT License").
+std::string classifyLicense(const FaceMetadata& metadata);
+
+// Classifies license metadata into Personal / Commercial / OpenFont / Unknown
+// for sidebar filtering.
+LicenseGroup classifyLicenseGroup(const FaceMetadata& metadata);
 
 } // namespace fm

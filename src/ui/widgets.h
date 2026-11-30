@@ -8,6 +8,7 @@
 
 #include "ui/cell_layout.h"
 #include "ui/color_provider.h"
+#include "ui/icon.h"
 #include "ui/label.h"
 #include "ui/painter.h"
 #include "ui/view.h"
@@ -83,6 +84,7 @@ public:
                        cutefish::ui::ColorRecipe foreground = cutefish::ui::ColorRecipe(cutefish::ui::ColorId::Text));
 
     void setText(std::string text);
+    void setIcon(std::string iconName);
     void setColors(cutefish::ui::ColorRecipe background, cutefish::ui::ColorRecipe foreground);
 
     cutefish::ui::SizeF sizeHint() const override;
@@ -92,20 +94,23 @@ protected:
     void paint(cutefish::ui::Painter& painter) override;
 
 private:
+    cutefish::ui::Icon* m_icon = nullptr;
     cutefish::ui::Label* m_label;
     cutefish::ui::ColorRecipe m_background;
     cutefish::ui::ColorRecipe m_foreground;
 };
 
-// A standard 44 px (or 56 px for wrapping/two-line) key-value row inside a list Card.
+// A standard 44 px (or multiline stacked) key-value row inside a list Card.
 class DetailRow : public cutefish::ui::View
 {
 public:
     DetailRow(std::string title, std::string value = {}, bool showSeparator = true);
 
     void setValue(std::string value);
+    void setMultiline(bool multiline);
     void setSeparatorVisible(bool visible);
     cutefish::ui::SizeF sizeHint() const override;
+    double heightForWidth(double width) const override;
 
 protected:
     void layout() override;
@@ -114,6 +119,7 @@ protected:
 private:
     cutefish::ui::Label* m_title;
     cutefish::ui::Label* m_value;
+    bool m_multiline = false;
     bool m_showSeparator = true;
 };
 

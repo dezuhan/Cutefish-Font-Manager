@@ -1,8 +1,9 @@
-# Local AI / agent notes (do not push to GitHub)
+# Local AI / agent notes, scratch docs & config (do not push to GitHub)
 agent.md
+summary.md
+.commandcode/
 
 # Build directories & local toolkit prefix
-app/build/
 build/
 dist/
 AppDir/
@@ -14,6 +15,7 @@ cutefish-toolkit/build/
 cutefish-toolkit/third_party/
 
 # Compiled & packaging outputs
+/cutefish-font-manager
 *.o
 *.a
 *.so

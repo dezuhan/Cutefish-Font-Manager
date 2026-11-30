@@ -126,9 +126,33 @@ void parseGoogleFontsMetadata(const std::string& body, RepoFetchResult& result)
         item.id = family;
         item.name = family;
         item.category = entry["category"].toString("Sans Serif");
-        const size_t variants = entry["fonts"].size();
+        const json::Value& fontsObj = entry["fonts"];
+        const size_t variants = fontsObj.size();
         item.detail = variants > 0 ? std::to_string(variants) + (variants == 1 ? " style" : " styles") : "Google Fonts";
         item.urls.push_back("https://fonts.google.com/download?family=" + cutefish::base::url::percentEncoded(family));
+
+        // Build Google Fonts CSS2 URL for previewing a single weight/style.
+        std::string cssFamily = cutefish::base::url::percentEncoded(family);
+        if (fontsObj.isObject() && !fontsObj.contains("400") && !fontsObj.toObject().empty()) {
+            std::string chosenKey;
+            for (const char* preferred : {"300", "500", "600", "700", "400i"}) {
+                if (fontsObj.contains(preferred)) {
+                    chosenKey = preferred;
+                    break;
+                }
+            }
+            if (chosenKey.empty())
+                chosenKey = fontsObj.toObject().front().first;
+
+            if (!chosenKey.empty()) {
+                if (chosenKey.back() == 'i' && chosenKey.size() > 1) {
+                    cssFamily += ":ital,wght@1," + chosenKey.substr(0, chosenKey.size() - 1);
+                } else {
+                    cssFamily += ":wght@" + chosenKey;
+                }
+            }
+        }
+        item.previewUrl = "https://fonts.googleapis.com/css2?family=" + cssFamily;
         item.isArchive = true;
         result.items.push_back(std::move(item));
     }
@@ -190,6 +214,8 @@ void parseGitHubReleaseAndTree(const std::string& spec,
                 item.name = group;
                 item.category = "Repository";
                 item.detail = std::to_string(urls.size()) + (urls.size() == 1 ? " font file" : " font files");
+                if (!urls.empty())
+                    item.previewUrl = urls.front();
                 item.urls = std::move(urls);
                 item.isArchive = false;
                 result.items.push_back(std::move(item));

@@ -71,6 +71,9 @@ enum class CollectionId {
     Ttf,
     Otf,
     Ttc,
+    LicensePersonal,
+    LicenseCommercial,
+    LicenseOpenFont,
 };
 
 enum class CategoryFilter {
@@ -131,6 +134,12 @@ bool matchesCollection(const Family& fam, CollectionId c)
         return fam.anyOtf();
     case CollectionId::Ttc:
         return fam.anyTtc();
+    case CollectionId::LicensePersonal:
+        return fam.licenseGroup == LicenseGroup::Personal;
+    case CollectionId::LicenseCommercial:
+        return fam.licenseGroup == LicenseGroup::Commercial;
+    case CollectionId::LicenseOpenFont:
+        return fam.licenseGroup == LicenseGroup::OpenFont;
     }
     return true;
 }
@@ -429,13 +438,42 @@ public:
         m_meta->setVerticallyCentered(true);
     }
 
-    void bind(const std::string& title, const std::string& meta, bool selected, int index)
+    void bind(const std::string& title, const std::string& meta, bool selected, int index,
+              const std::string& fontFile = {}, int faceIndex = 0)
     {
         m_index = index;
         m_selected = selected;
+        m_titleText = title;
+
+        if (!fontFile.empty()) {
+            if (m_fontPath != fontFile || m_faceIndex != faceIndex || !m_sample) {
+                m_fontPath = fontFile;
+                m_faceIndex = faceIndex;
+                m_sample = std::make_unique<FontSample>(fontFile, faceIndex);
+            }
+        } else {
+            m_fontPath.clear();
+            m_faceIndex = 0;
+            m_sample.reset();
+        }
+
+        const bool hasLivePreview = m_sample && m_sample->isValid();
         m_title->setText(title);
         m_meta->setText(meta);
-        m_title->setColor(selected ? ColorRecipe(ColorId::HighlightedText) : ColorRecipe(ColorId::Text));
+
+        if (hasLivePreview) {
+            m_title->setFontSize(Theme::current().smallFontSize());
+            m_title->setWeight(500);
+            m_title->setVerticallyCentered(false);
+            m_title->setColor(selected ? ColorRecipe(ColorId::HighlightedText) : ColorRecipe(ColorId::DisabledText));
+        } else {
+            m_title->setFontSize(Theme::current().fontSize());
+            m_title->setWeight(500);
+            m_title->setVerticallyCentered(true);
+            m_title->setColor(selected ? ColorRecipe(ColorId::HighlightedText) : ColorRecipe(ColorId::Text));
+        }
+
+        m_meta->setVerticallyCentered(!hasLivePreview);
         m_meta->setColor(selected ? ColorRecipe(ColorId::HighlightedText) : ColorRecipe(ColorId::DisabledText));
         requestLayout();
         requestPaint();
@@ -451,8 +489,15 @@ protected:
         const double h = geometry().height;
         const double pad = 12;
         const double metaW = m_meta->text().empty() ? 0.0 : std::min(96.0, std::ceil(m_meta->sizeHint().width) + 4);
-        m_meta->setGeometry({std::max(0.0, w - pad - metaW), 0, metaW, h});
-        m_title->setGeometry({pad, 0, std::max(0.0, w - 2 * pad - (metaW > 0 ? metaW + 8 : 0)), h});
+        const bool hasLivePreview = m_sample && m_sample->isValid();
+        if (hasLivePreview) {
+            const double topH = 16;
+            m_meta->setGeometry({std::max(0.0, w - pad - metaW), 6, metaW, topH});
+            m_title->setGeometry({pad, 6, std::max(0.0, w - 2 * pad - (metaW > 0 ? metaW + 8 : 0)), topH});
+        } else {
+            m_meta->setGeometry({std::max(0.0, w - pad - metaW), 0, metaW, h});
+            m_title->setGeometry({pad, 0, std::max(0.0, w - 2 * pad - (metaW > 0 ? metaW + 8 : 0)), h});
+        }
     }
 
     void paint(Painter& painter) override
@@ -465,6 +510,17 @@ protected:
             else if (m_pressed)
                 bg = color(ColorId::ItemPressed);
             painter.drawRoundedRect(localRect(), {theme.mediumRadius, 0, themeCorners()}, bg);
+        }
+
+        if (m_sample && m_sample->isValid() && !m_titleText.empty()) {
+            const double pad = 12;
+            const double w = geometry().width;
+            const double h = geometry().height;
+            const Color textColor = m_selected ? color(ColorId::HighlightedText) : color(ColorId::Text);
+            painter.save();
+            painter.clip({pad, 22, std::max(0.0, w - 2 * pad), std::max(0.0, h - 26)});
+            m_sample->draw(painter, m_titleText, 17, {pad, 25}, textColor);
+            painter.restore();
         }
     }
 
@@ -490,6 +546,10 @@ protected:
 private:
     Label* m_title;
     Label* m_meta;
+    std::string m_titleText;
+    std::string m_fontPath;
+    int m_faceIndex = 0;
+    std::unique_ptr<FontSample> m_sample;
     int m_index = -1;
     bool m_selected = false;
     bool m_hovered = false;
@@ -622,6 +682,9 @@ public:
             if (f.anyTtf()) ++m_counts[int(CollectionId::Ttf)];
             if (f.anyOtf()) ++m_counts[int(CollectionId::Otf)];
             if (f.anyTtc()) ++m_counts[int(CollectionId::Ttc)];
+            if (f.licenseGroup == LicenseGroup::Personal) ++m_counts[int(CollectionId::LicensePersonal)];
+            if (f.licenseGroup == LicenseGroup::Commercial) ++m_counts[int(CollectionId::LicenseCommercial)];
+            if (f.licenseGroup == LicenseGroup::OpenFont) ++m_counts[int(CollectionId::LicenseOpenFont)];
         }
         if (m_mode == 0)
             buildInstalledItems();
@@ -651,6 +714,9 @@ public:
         case CollectionId::Ttf: return "TTF Fonts";
         case CollectionId::Otf: return "OTF Fonts";
         case CollectionId::Ttc: return "TTC Collections";
+        case CollectionId::LicensePersonal: return "Personal License";
+        case CollectionId::LicenseCommercial: return "Commercial License";
+        case CollectionId::LicenseOpenFont: return "Open Font / OFL";
         }
         return "All Fonts";
     }
@@ -706,10 +772,17 @@ private:
         row->setSelected(m_collection == id);
         row->setLayoutHints({.fillWidth = true});
         row->onClicked = [this, id] {
-            m_collection = id;
-            buildInstalledItems();
-            if (onCollectionSelected)
-                onCollectionSelected(id);
+            // The callback lives on the row that the rebuild destroys, so run
+            // it after the current pointer event has unwound.
+            auto* loop = cutefish::base::EventLoop::current();
+            if (!loop)
+                return;
+            loop->post([this, id] {
+                m_collection = id;
+                buildInstalledItems();
+                if (onCollectionSelected)
+                    onCollectionSelected(id);
+            });
         };
     }
 
@@ -736,6 +809,11 @@ private:
         addCollectionRow(CollectionId::Ttf, "folder", "TTF");
         addCollectionRow(CollectionId::Otf, "folder", "OTF");
         addCollectionRow(CollectionId::Ttc, "folder", "TTC");
+
+        addSectionHeader("License");
+        addCollectionRow(CollectionId::LicensePersonal, "license", "Personal");
+        addCollectionRow(CollectionId::LicenseCommercial, "license", "Commercial");
+        addCollectionRow(CollectionId::LicenseOpenFont, "license", "Open Font / OFL");
     }
 
     void buildRepoItems()
@@ -752,10 +830,17 @@ private:
             row->setRemovable(!s.builtIn);
             row->setLayoutHints({.fillWidth = true});
             row->onClicked = [this, idx = int(i)] {
-                m_activeRepo = idx;
-                buildRepoItems();
-                if (onRepoSelected)
-                    onRepoSelected(idx);
+                // Deferred for the same reason as the collection rows: this
+                // callback is destroyed by buildRepoItems().
+                auto* loop = cutefish::base::EventLoop::current();
+                if (!loop)
+                    return;
+                loop->post([this, idx] {
+                    m_activeRepo = idx;
+                    buildRepoItems();
+                    if (onRepoSelected)
+                        onRepoSelected(idx);
+                });
             };
             if (!s.builtIn) {
                 row->onRemove = [this, idx = int(i)] {
@@ -810,7 +895,7 @@ public:
         };
 
         m_list = addChild<ListView>();
-        m_list->setRowHeight(36);
+        m_list->setRowHeight(metrics::fontListRowHeight);
         m_list->setSpacing(2);
         m_list->setMargins({metrics::s, metrics::xs, metrics::s, metrics::m});
         m_list->createItem = [this] {
@@ -827,12 +912,30 @@ public:
                 if (!m_db || !m_filtered || row >= m_filtered->size())
                     return;
                 const Family& fam = m_db->families()[(*m_filtered)[row]];
-                r->bind(fam.name, std::to_string(fam.faces.size()), int(row) == m_selected, int(row));
+                std::string file;
+                int faceIndex = 0;
+                if (!fam.faces.empty()) {
+                    const FaceRef& face = fam.face(fam.defaultFace);
+                    file = fam.fileOf(face);
+                    faceIndex = face.index;
+                }
+                r->bind(fam.name, std::to_string(fam.faces.size()), int(row) == m_selected, int(row),
+                        file, faceIndex);
             } else {
                 if (!m_repoItems || row >= m_repoItems->size())
                     return;
                 const RepoFontItem& it = *(*m_repoItems)[row];
-                r->bind(it.name, it.category, int(row) == m_selected, int(row));
+                std::string previewFile;
+                if (m_previewCache && !it.previewUrl.empty()) {
+                    const auto entry = m_previewCache->request(it.id, it.previewUrl, [this] {
+                        m_list->reload();
+                        if (onPreviewCacheUpdated)
+                            onPreviewCacheUpdated();
+                    });
+                    if (entry.status == FontPreviewCache::Status::Ready)
+                        previewFile = entry.localPath;
+                }
+                r->bind(it.name, it.category, int(row) == m_selected, int(row), previewFile, 0);
             }
         };
     }
@@ -877,6 +980,7 @@ public:
             m_list->scrollToRow(size_t(selected));
     }
 
+    void setPreviewCache(FontPreviewCache* cache) { m_previewCache = cache; }
     void setCategoryFilterActive(bool active) { m_filterBtn->setActiveFilter(active); }
     void focusSearch() { m_search->setFocus(FocusReason::Keyboard); m_search->selectAll(); }
     std::string queryLower() const { return lowercased(m_search->text()); }
@@ -884,6 +988,7 @@ public:
     std::function<void()> onQueryChanged;
     std::function<void(View*)> onFilterButtonClicked;
     std::function<void(int)> onRowSelected;
+    std::function<void()> onPreviewCacheUpdated;
 
 protected:
     void layout() override
@@ -921,6 +1026,7 @@ private:
     const Database* m_db = nullptr;
     const std::vector<size_t>* m_filtered = nullptr;
     const std::vector<const RepoFontItem*>* m_repoItems = nullptr;
+    FontPreviewCache* m_previewCache = nullptr;
     int m_selected = -1;
 
     Label* m_heading;
@@ -966,6 +1072,9 @@ public:
         m_userBadge = badgesRow->addChild<PillBadge>("User", FmColor::UserBadgeBackground, ColorId::Highlight);
         m_systemBadge = badgesRow->addChild<PillBadge>("System", FmColor::SystemBadgeBackground, ColorId::Text);
         m_monoBadge = badgesRow->addChild<PillBadge>("Monospace");
+        m_licenseBadge = badgesRow->addChild<PillBadge>();
+        m_licenseBadge->setIcon("license");
+        m_licenseBadge->setVisible(false);
         badgesRow->addChild<View>()->setLayoutHints({.fillWidth = true});
 
         auto* titleActionRow = headerCard->addChild<RowLayout>();
@@ -1028,6 +1137,11 @@ public:
 
         m_preview = previewCard->addChild<PreviewCanvas>();
 
+        // Glyph Coverage Section
+        auto* glyphSection = m_installedBody->addChild<Section>("Glyph Coverage");
+        auto* glyphCard = glyphSection->addChild<Card>(Card::Style::Padded);
+        m_glyphGrid = glyphCard->addChild<GlyphGrid>();
+
         // Face Details Section
         auto* detailsSection = m_installedBody->addChild<Section>("Face Details");
         auto* detailsCard = detailsSection->addChild<Card>(Card::Style::List);
@@ -1035,13 +1149,20 @@ public:
         m_rowWeight = detailsCard->addChild<DetailRow>("Weight");
         m_rowSlant = detailsCard->addChild<DetailRow>("Slant");
         m_rowPostScript = detailsCard->addChild<DetailRow>("PostScript Name");
+        m_rowVersion = detailsCard->addChild<DetailRow>("Version");
+        m_rowCopyright = detailsCard->addChild<DetailRow>("Copyright");
+        m_rowCopyright->setMultiline(true);
+        m_rowManufacturer = detailsCard->addChild<DetailRow>("Manufacturer");
+        m_rowManufacturer->setMultiline(true);
+        m_rowDesigner = detailsCard->addChild<DetailRow>("Designer");
+        m_rowDesigner->setMultiline(true);
+        m_rowLicense = detailsCard->addChild<DetailRow>("License");
+        m_rowLicense->setMultiline(true);
         m_rowGlyphs = detailsCard->addChild<DetailRow>("Glyphs");
+        m_rowColorGlyphs = detailsCard->addChild<DetailRow>("Color Glyphs");
+        m_rowLayoutFeatures = detailsCard->addChild<DetailRow>("Layout Features");
+        m_rowLayoutFeatures->setMultiline(true);
         m_rowLocation = detailsCard->addChild<DetailRow>("File", std::string(), false);
-
-        // Glyph Coverage Section
-        auto* glyphSection = m_installedBody->addChild<Section>("Glyph Coverage");
-        auto* glyphCard = glyphSection->addChild<Card>(Card::Style::Padded);
-        m_glyphGrid = glyphCard->addChild<GlyphGrid>();
 
         // Repository font detail body
         m_repoBody = wrapper->addChild<ColumnLayout>();
@@ -1079,6 +1200,11 @@ public:
         m_repoProgress->setIndeterminate(true);
         m_repoProgress->setVisible(false);
         m_repoProgress->setLayoutHints({.fillWidth = true});
+
+        m_repoPreviewSection = m_repoBody->addChild<Section>("Preview");
+        auto* repoPreviewCard = m_repoPreviewSection->addChild<Card>(Card::Style::Padded);
+        m_repoPreview = repoPreviewCard->addChild<PreviewCanvas>();
+        m_repoPreviewSection->setVisible(false);
     }
 
     void showFamily(Database& db, const Family* family, int faceIndex)
@@ -1121,10 +1247,26 @@ public:
         const FaceRef& face = family->faces[size_t(clamped)];
         m_preview->setFace(face.file, face.index);
 
-        m_rowStyle->setValue(face.style);
+        const FaceMetadata meta = readFaceMetadata(face.file, face.index);
+        const std::string licenseBadgeText = classifyLicense(meta);
+        if (!licenseBadgeText.empty()) {
+            m_licenseBadge->setText(licenseBadgeText);
+            m_licenseBadge->setVisible(true);
+        } else {
+            m_licenseBadge->setVisible(false);
+        }
+
+        auto orDash = [](const std::string& s) { return s.empty() ? std::string("—") : s; };
+
+        m_rowStyle->setValue(orDash(face.style));
         m_rowWeight->setValue(std::to_string(face.weight));
         m_rowSlant->setValue(face.italic ? "Italic" : "Upright");
-        m_rowPostScript->setValue(face.postScriptName.empty() ? "—" : face.postScriptName);
+        m_rowPostScript->setValue(orDash(face.postScriptName));
+        m_rowVersion->setValue(orDash(meta.version));
+        m_rowCopyright->setValue(orDash(meta.copyright));
+        m_rowManufacturer->setValue(orDash(meta.manufacturer));
+        m_rowDesigner->setValue(orDash(meta.designer));
+        m_rowLicense->setValue(orDash(meta.license));
 
         const auto& parsed = db.facesOf(face.file);
         const FontFace* matched = nullptr;
@@ -1143,6 +1285,8 @@ public:
                 gCount += std::size_t(e - s) + 1;
         }
         m_rowGlyphs->setValue(std::to_string(gCount));
+        m_rowColorGlyphs->setValue(meta.colorGlyphs ? "Yes" : "No");
+        m_rowLayoutFeatures->setValue(orDash(meta.layoutFeatures));
 
         const FontLocation loc = locateFontFile(face.file);
         std::string locTag = loc.user ? "[User] " : (loc.system ? "[System] " : "");
@@ -1152,7 +1296,8 @@ public:
         setScrollPosition({0, 0});
     }
 
-    void showRepoItem(const RepoSource* source, const RepoFontItem* item, bool downloading)
+    void showRepoItem(const RepoSource* source, const RepoFontItem* item, bool downloading,
+                      const std::string& previewFontPath = {})
     {
         m_installedBody->setVisible(false);
         if (!source || !item) {
@@ -1170,6 +1315,13 @@ public:
                               "\nFiles will be downloaded and organized into <Family>/ folders.");
         m_downloadBtn->setEnabled(!downloading);
         m_repoProgress->setVisible(downloading);
+
+        if (!previewFontPath.empty()) {
+            m_repoPreview->setFace(previewFontPath, 0);
+            m_repoPreviewSection->setVisible(true);
+        } else {
+            m_repoPreviewSection->setVisible(false);
+        }
     }
 
     std::function<void(int)> onFaceSelected;
@@ -1190,6 +1342,7 @@ private:
     PillBadge* m_userBadge;
     PillBadge* m_systemBadge;
     PillBadge* m_monoBadge;
+    PillBadge* m_licenseBadge;
     Label* m_familyTitle;
     Button* m_moveScopeBtn;
     Button* m_uninstallBtn;
@@ -1202,7 +1355,14 @@ private:
     DetailRow* m_rowWeight;
     DetailRow* m_rowSlant;
     DetailRow* m_rowPostScript;
+    DetailRow* m_rowVersion;
+    DetailRow* m_rowCopyright;
+    DetailRow* m_rowManufacturer;
+    DetailRow* m_rowDesigner;
+    DetailRow* m_rowLicense;
     DetailRow* m_rowGlyphs;
+    DetailRow* m_rowColorGlyphs;
+    DetailRow* m_rowLayoutFeatures;
     DetailRow* m_rowLocation;
     GlyphGrid* m_glyphGrid;
 
@@ -1213,6 +1373,8 @@ private:
     Label* m_repoDetail;
     Button* m_downloadBtn;
     ProgressBar* m_repoProgress;
+    Section* m_repoPreviewSection;
+    PreviewCanvas* m_repoPreview;
 };
 
 // --- RootView: 3-pane [ 1 | 2 | 3 ] layout ---
@@ -1305,6 +1467,7 @@ protected:
 FontManagerWindow::FontManagerWindow(std::vector<std::string> initialFiles)
     : m_window(std::make_unique<Window>())
     , m_toast(std::make_unique<Toast>(m_window.get()))
+    , m_previewCache(std::make_unique<FontPreviewCache>())
 {
     m_window->setTitle("Font Manager");
     m_window->resize({1080, 680});
@@ -1313,6 +1476,7 @@ FontManagerWindow::FontManagerWindow(std::vector<std::string> initialFiles)
 
     auto root = std::make_unique<RootView>();
     m_root = root.get();
+    m_root->fontList->setPreviewCache(m_previewCache.get());
     m_root->repoSources = FontRepository::loadSources();
     m_root->sidebar->setRepoSources(m_root->repoSources, 0);
     m_window->setContentView(std::move(root));
@@ -1385,6 +1549,15 @@ FontManagerWindow::FontManagerWindow(std::vector<std::string> initialFiles)
         }
         m_filterMenu->popupFor(anchor);
     };
+    m_root->fontList->onPreviewCacheUpdated = [this] {
+        if (m_root->mode != 1 || m_root->selectedRepoItem < 0 ||
+            m_root->selectedRepoItem >= int(m_root->repoFilteredItems.size()))
+            return;
+        const RepoFontItem* it = m_root->repoFilteredItems[size_t(m_root->selectedRepoItem)];
+        const std::string previewPath = m_previewCache ? m_previewCache->localPath(it->id) : std::string();
+        m_root->previewPane->showRepoItem(&m_root->repoSources[size_t(m_root->activeRepoIndex)],
+                                        it, m_root->repoDownloading, previewPath);
+    };
     m_root->fontList->onRowSelected = [this](int idx) {
         if (m_root->mode == 0) {
             selectFamily(idx);
@@ -1393,9 +1566,10 @@ FontManagerWindow::FontManagerWindow(std::vector<std::string> initialFiles)
                 return;
             m_root->selectedRepoItem = idx;
             m_root->fontList->setSelected(idx);
+            const RepoFontItem* it = m_root->repoFilteredItems[size_t(idx)];
+            const std::string previewPath = m_previewCache ? m_previewCache->localPath(it->id) : std::string();
             m_root->previewPane->showRepoItem(&m_root->repoSources[size_t(m_root->activeRepoIndex)],
-                                            m_root->repoFilteredItems[size_t(idx)],
-                                            m_root->repoDownloading);
+                                            it, m_root->repoDownloading, previewPath);
         }
     };
 
@@ -1417,14 +1591,17 @@ FontManagerWindow::FontManagerWindow(std::vector<std::string> initialFiles)
         const RepoSource& src = m_root->repoSources[size_t(m_root->activeRepoIndex)];
         const RepoFontItem item = *m_root->repoFilteredItems[size_t(m_root->selectedRepoItem)];
         m_root->repoDownloading = true;
-        m_root->previewPane->showRepoItem(&src, &item, true);
+        const std::string previewPath = m_previewCache ? m_previewCache->localPath(item.id) : std::string();
+        m_root->previewPane->showRepoItem(&src, &item, true, previewPath);
 
         FontRepository::downloadItem(src, item, [this, item](RepoDownloadResult res) {
             m_root->repoDownloading = false;
             if (m_root->mode == 1 && m_root->selectedRepoItem >= 0 &&
                 m_root->selectedRepoItem < int(m_root->repoFilteredItems.size())) {
+                const RepoFontItem* cur = m_root->repoFilteredItems[size_t(m_root->selectedRepoItem)];
+                const std::string curPreview = m_previewCache ? m_previewCache->localPath(cur->id) : std::string();
                 m_root->previewPane->showRepoItem(&m_root->repoSources[size_t(m_root->activeRepoIndex)],
-                                                m_root->repoFilteredItems[size_t(m_root->selectedRepoItem)], false);
+                                                cur, false, curPreview);
             }
             if (!res.ok) {
                 showToast(res.error);
@@ -1520,10 +1697,9 @@ void FontManagerWindow::applyFilter()
         const RepoSource& src = m_root->repoSources[size_t(m_root->activeRepoIndex)];
         const std::string sub = std::to_string(m_root->repoFilteredItems.size()) + " fonts";
         m_root->fontList->setRepoData(src.name, sub, &m_root->repoFilteredItems, nextSel);
-        m_root->previewPane->showRepoItem(
-            &src,
-            nextSel >= 0 ? m_root->repoFilteredItems[size_t(nextSel)] : nullptr,
-            m_root->repoDownloading);
+        const RepoFontItem* nextItem = nextSel >= 0 ? m_root->repoFilteredItems[size_t(nextSel)] : nullptr;
+        const std::string previewPath = (nextItem && m_previewCache) ? m_previewCache->localPath(nextItem->id) : std::string();
+        m_root->previewPane->showRepoItem(&src, nextItem, m_root->repoDownloading, previewPath);
     }
 }
 

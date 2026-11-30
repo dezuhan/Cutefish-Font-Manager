@@ -58,22 +58,22 @@ jobs:
 
       - name: Build cutefish-font-manager
         run: |
-          cmake -S app -B app/build -G Ninja \
+          cmake -S . -B build -G Ninja \
             -DCMAKE_CXX_COMPILER=g++ \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=/usr \
             -DCMAKE_INSTALL_RPATH='$ORIGIN/../lib/cutefish-font-manager' \
             -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
-          cmake --build app/build -j"$(nproc)"
+          cmake --build build -j"$(nproc)"
 
       - name: Package .deb
         run: |
-          VERSION=$(awk '$1 == "VERSION" { print $2; exit }' app/CMakeLists.txt)
+          VERSION=$(awk '$1 == "VERSION" { print $2; exit }' CMakeLists.txt)
           ARCH=$(dpkg --print-architecture)
           PKG_DIR="pkg-deb"
 
           rm -rf "$PKG_DIR"
-          DESTDIR="$PWD/$PKG_DIR" cmake --install app/build
+          DESTDIR="$PWD/$PKG_DIR" cmake --install build
 
           # Bundle CutefishToolkit shared library so .deb works standalone on Debian
           mkdir -p "$PKG_DIR/usr/lib/cutefish-font-manager"
@@ -98,11 +98,11 @@ jobs:
 
       - name: Package .AppImage
         run: |
-          VERSION=$(awk '$1 == "VERSION" { print $2; exit }' app/CMakeLists.txt)
+          VERSION=$(awk '$1 == "VERSION" { print $2; exit }' CMakeLists.txt)
           APPDIR="$PWD/AppDir"
 
           rm -rf "$APPDIR"
-          DESTDIR="$APPDIR" cmake --install app/build
+          DESTDIR="$APPDIR" cmake --install build
 
           mkdir -p "$APPDIR/usr/lib/cutefish-font-manager"
           cp -a .toolkit-prefix/lib/libcutefish-toolkit.so* "$APPDIR/usr/lib/cutefish-font-manager/" || true
@@ -110,11 +110,11 @@ jobs:
 
           cp "$APPDIR/usr/share/applications/cutefish-font-manager.desktop" "$APPDIR/cutefish-font-manager.desktop"
 
-          if [ -f "app/icons/icon.png" ]; then
-            cp "app/icons/icon.png" "$APPDIR/cutefish-font-manager.png"
-            cp "app/icons/icon.png" "$APPDIR/.DirIcon"
+          if [ -f "assets/icons/icon.png" ]; then
+            cp "assets/icons/icon.png" "$APPDIR/cutefish-font-manager.png"
+            cp "assets/icons/icon.png" "$APPDIR/.DirIcon"
           else
-            # Fallback SVG icon for AppImage root if app/icons/icon.png is absent
+            # Fallback SVG icon for AppImage root if assets/icons/icon.png is absent
             cat > "$APPDIR/cutefish-font-manager.svg" <<'EOF'
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
             <rect width="64" height="64" rx="14" fill="#2B2D30"/>

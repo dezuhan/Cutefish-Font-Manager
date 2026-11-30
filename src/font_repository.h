@@ -32,6 +32,8 @@ struct RepoFontItem
     std::string detail; // e.g. "12 styles" or "Release v2.304"
     // Download URLs (either a single .zip or individual font file raw URLs).
     std::vector<std::string> urls;
+    // Direct .ttf/.otf URL or Google Fonts CSS2 URL for live list preview.
+    std::string previewUrl;
     bool isArchive = false;
 };
 

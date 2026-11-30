@@ -1,4 +1,4 @@
-<img src="app/Screenshots/App.png">
+<img src="docs/screenshots/App.png">
 
 # Cutefish Font Manager
 
@@ -27,17 +27,21 @@ Browse, preview, inspect glyphs, install, remove, and move fonts between User an
 ```text
 cutefish-font-manager/
 ├── .github/workflows/build.yml   # GitHub Actions CI: builds .deb & .AppImage
-├── app/                          # Main application source (C++20 + CMake)
-│   ├── CMakeLists.txt
-│   ├── cutefish-font-manager.desktop
-│   └── src/
-│       ├── main.cpp
-│       ├── font_database.*       # Fontconfig + FreeType scanner & classifier
-│       ├── font_installer.*      # User/System install, remove, move & fc-cache
-│       ├── font_repository.*     # Google Fonts & GitHub repository client
-│       └── ui/                   # Cutefish Toolkit UI views, preview & dialogs
-├── cutefish-toolkit/             # Cutefish UI Toolkit (submodule)
-└── design.md                     # Cutefish OS Design Rules reference
+├── CMakeLists.txt                # Build config (C++20 + CMake)
+├── cutefish-font-manager.desktop
+├── assets/
+│   └── icons/                    # App icon (PNG + source PDF)
+├── docs/
+│   ├── DESIGN.md                 # Cutefish OS Design Rules reference
+│   └── screenshots/              # App screenshots
+├── src/
+│   ├── main.cpp
+│   ├── font_database.*           # Fontconfig + FreeType scanner & classifier
+│   ├── font_installer.*          # User/System install, remove, move & fc-cache
+│   ├── font_preview_cache.*      # Background download cache for online previews
+│   ├── font_repository.*         # Google Fonts & GitHub repository client
+│   └── ui/                       # Cutefish Toolkit UI views, preview & dialogs
+└── cutefish-toolkit/             # Cutefish UI Toolkit (submodule)
 ```
 
 ---
@@ -79,15 +83,15 @@ cd ..
 ### 3. Build & Run the Application
 
 ```bash
-cmake -S app -B app/build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build app/build -j"$(nproc)"
-./app/build/cutefish-font-manager
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j"$(nproc)"
+./build/cutefish-font-manager
 ```
 
 To install system-wide:
 
 ```bash
-sudo cmake --install app/build
+sudo cmake --install build
 ```
 
 ---

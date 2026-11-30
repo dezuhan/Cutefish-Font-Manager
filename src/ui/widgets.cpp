@@ -94,23 +94,51 @@ void PillBadge::setText(std::string text)
     requestLayout();
 }
 
+void PillBadge::setIcon(std::string iconName)
+{
+    if (iconName.empty()) {
+        if (m_icon)
+            m_icon->setVisible(false);
+        requestLayout();
+        return;
+    }
+    if (!m_icon) {
+        m_icon = addChild<Icon>(std::move(iconName), 12);
+        m_icon->setColor(m_foreground);
+    } else {
+        m_icon->setName(std::move(iconName));
+        m_icon->setVisible(true);
+    }
+    requestLayout();
+}
+
 void PillBadge::setColors(ColorRecipe background, ColorRecipe foreground)
 {
     m_background = std::move(background);
     m_foreground = std::move(foreground);
     m_label->setColor(m_foreground);
+    if (m_icon)
+        m_icon->setColor(m_foreground);
     requestPaint();
 }
 
 SizeF PillBadge::sizeHint() const
 {
     const SizeF s = m_label->sizeHint();
-    return {std::ceil(s.width) + 16, std::max(22.0, std::ceil(s.height) + 6)};
+    const double iconW = (m_icon && m_icon->isVisible()) ? 12.0 + 4.0 : 0.0;
+    return {std::ceil(s.width) + 16 + iconW, std::max(22.0, std::ceil(s.height) + 6)};
 }
 
 void PillBadge::layout()
 {
-    m_label->setGeometry(localRect().adjusted(8, 0, -8, 0));
+    const double h = geometry().height;
+    double x = 8;
+    if (m_icon && m_icon->isVisible()) {
+        const double iconSize = 12;
+        m_icon->setGeometry({x, std::round((h - iconSize) / 2.0), iconSize, iconSize});
+        x += iconSize + 4;
+    }
+    m_label->setGeometry({x, 0, std::max(0.0, geometry().width - x - 8), h});
 }
 
 void PillBadge::paint(Painter& painter)
@@ -141,6 +169,19 @@ void DetailRow::setValue(std::string value)
     requestLayout();
 }
 
+void DetailRow::setMultiline(bool multiline)
+{
+    if (m_multiline == multiline)
+        return;
+    m_multiline = multiline;
+    m_title->setVerticallyCentered(!multiline);
+    m_value->setWrap(multiline);
+    m_value->setTextAlignment(multiline ? Label::TextAlignment::Left : Label::TextAlignment::Right);
+    m_value->setVerticallyCentered(!multiline);
+    m_value->setElide(multiline ? Label::Elide::None : Label::Elide::Middle);
+    requestLayout();
+}
+
 void DetailRow::setSeparatorVisible(bool visible)
 {
     if (m_showSeparator == visible)
@@ -151,7 +192,18 @@ void DetailRow::setSeparatorVisible(bool visible)
 
 SizeF DetailRow::sizeHint() const
 {
-    return {0, metrics::rowHeight};
+    return {320, heightForWidth(320)};
+}
+
+double DetailRow::heightForWidth(double width) const
+{
+    if (!m_multiline)
+        return metrics::rowHeight;
+    const double pad = metrics::cardHorizontalPadding;
+    const double contentW = std::max(80.0, width - 2 * pad);
+    const double titleH = std::ceil(m_title->sizeHint().height);
+    const double valueH = std::ceil(m_value->heightForWidth(contentW));
+    return std::max(metrics::twoLineRowHeight, 12.0 + titleH + 4.0 + valueH + 12.0);
 }
 
 void DetailRow::layout()
@@ -159,10 +211,19 @@ void DetailRow::layout()
     const double pad = metrics::cardHorizontalPadding;
     const double w = geometry().width;
     const double h = geometry().height;
-    const double titleW = std::min(std::ceil(m_title->sizeHint().width) + 8, w * 0.45);
-    m_title->setGeometry({pad, 0, titleW, h});
-    const double valX = pad + titleW + metrics::m;
-    m_value->setGeometry({valX, 0, std::max(0.0, w - valX - pad), h});
+    if (m_multiline) {
+        const double contentW = std::max(0.0, w - 2 * pad);
+        const double titleH = std::ceil(m_title->sizeHint().height);
+        m_title->setGeometry({pad, 10, contentW, titleH});
+        const double valY = 10 + titleH + 4;
+        const double valH = std::ceil(m_value->heightForWidth(std::max(1.0, contentW)));
+        m_value->setGeometry({pad, valY, contentW, std::max(0.0, std::min(valH, h - valY - 10))});
+    } else {
+        const double titleW = std::min(std::ceil(m_title->sizeHint().width) + 8, w * 0.45);
+        m_title->setGeometry({pad, 0, titleW, h});
+        const double valX = pad + titleW + metrics::m;
+        m_value->setGeometry({valX, 0, std::max(0.0, w - valX - pad), h});
+    }
 }
 
 void DetailRow::paint(Painter& painter)

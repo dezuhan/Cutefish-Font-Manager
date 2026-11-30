@@ -30,6 +30,7 @@ inline constexpr double cardSpacing = m;
 inline constexpr double rowHeight = 44;
 inline constexpr double controlRowHeight = 52;
 inline constexpr double twoLineRowHeight = 56;
+inline constexpr double fontListRowHeight = 56;
 
 // Sidebar.
 inline constexpr double sidebarDefaultWidth = 244;

@@ -11,6 +11,7 @@
 #include "base/thread_pool.h"
 #include "font_database.h"
 #include "font_installer.h"
+#include "font_preview_cache.h"
 #include "font_repository.h"
 
 namespace cutefish::ui {
@@ -71,6 +72,7 @@ private:
     std::unique_ptr<cutefish::ui::ConfirmDialog> m_confirmDialog;
     std::unique_ptr<cutefish::ui::DialogWindow> m_addRepoDialog;
     std::unique_ptr<cutefish::ui::Menu> m_filterMenu;
+    std::unique_ptr<FontPreviewCache> m_previewCache;
 
     cutefish::base::ThreadPool m_pool;
     cutefish::base::Job m_scanJob;
