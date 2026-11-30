@@ -41,6 +41,20 @@ version is created automatically.
 
 <!-- Entries for the next version go here. -->
 
+## [1.1.1] - 2026-11-30
+
+### Changed
+
+- Font badges read scope first, then type, then license: `User` / `System`,
+  category, spacing, license.
+
+### Fixed
+
+- The window keeps a minimum width so the sidebar, font list, and preview
+  badges and controls never spill outside it.
+- The classification test finds the toolkit library in packaging builds, so CI
+  passes on version and release branches.
+
 ## [1.1.0] - 2026-11-30
 
 ### Changed
@@ -79,8 +93,6 @@ version is created automatically.
 
 ### Fixed
 
-- The window keeps a minimum width so the sidebar, font list, and preview
-  badges and controls never spill outside it.
 - Heap-use-after-free when clicking sidebar collection or repository rows.
 - Crash in the glyph grid when a font covers control separators or
   noncharacters (for example U+2028).

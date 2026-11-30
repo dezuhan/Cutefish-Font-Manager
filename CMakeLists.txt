@@ -4,7 +4,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(cutefish-font-manager
-    VERSION 1.1.0
+    VERSION 1.1.1
     DESCRIPTION "Font Manager for Cutefish OS"
     LANGUAGES CXX
 )
