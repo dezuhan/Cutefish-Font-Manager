@@ -39,6 +39,10 @@ version is created automatically.
 
 ## [Unreleased]
 
+<!-- Entries for the next version go here. -->
+
+## [1.1.0] - 2026-11-30
+
 ### Changed
 
 - Font classification now falls back to the OS/2 PANOSE data and family-name
@@ -83,6 +87,8 @@ version is created automatically.
 
 - Accidentally committed binary from the repository.
 - Unused `probe.cpp` utility.
+- Dead classification helpers (`allCategories`, `sampleCharacters`,
+  `glyphCount`, `scopeName`, `faceIn`).
 
 ## [1.0.0] - 2026-11-29
 
