@@ -12,7 +12,7 @@ Browse, preview, inspect glyphs, install, remove, and move fonts between User an
 
 ## Features
 
-- **Installed Font Browser**: Categorized automatically via OS/2 `sFamilyClass` (`Sans Serif`, `Serif`, `Display`, `Script`, `Symbol`, `Fixed Width`) plus `User` / `System` and file format (`TTF`, `OTF`, `TTC`) filters.
+- **Installed Font Browser**: Categorized automatically via OS/2 `sFamilyClass` (`Sans Serif`, `Serif`, `Display`, `Script`, `Symbol`, `Fixed Width`) plus `Variable`, `User` / `System`, and file format (`TTF`, `OTF`, `TTC`) filters.
 - **Live Specimen & Waterfall Preview**: Real-time custom preview text, adjustable font size (12–72 px), and multi-size waterfall rendering.
 - **Glyph Coverage Map**: Inspect all Unicode glyphs covered by any font face.
 - **Local & Drag-and-Drop Install**: Install `.ttf`, `.otf`, `.ttc`, `.otc` files or entire folders into User (`~/.local/share/fonts`) or System (`/usr/share/fonts`) directories, organized into `<Family>/` folders.

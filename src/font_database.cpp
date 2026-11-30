@@ -90,6 +90,22 @@ Category categoryOfFile(const std::string& path)
     }
 }
 
+bool isVariableFile(const std::string& path, int index)
+{
+    FT_Library library = freeType();
+    if (!library)
+        return false;
+    FT_Face face = nullptr;
+    if (FT_New_Face(library, path.c_str(), FT_Long(index & 0xFFFF), &face) != 0 || !face)
+        return false;
+    FT_ULong length = 0;
+    const bool variable =
+        FT_Load_Sfnt_Table(face, FT_MAKE_TAG('f', 'v', 'a', 'r'), 0, nullptr, &length) == 0
+        && length > 0;
+    FT_Done_Face(face);
+    return variable;
+}
+
 std::string lowercased(const std::string& text)
 {
     std::string result = text;
@@ -346,6 +362,7 @@ void Database::classify(Family& family)
         return;
     const FaceRef& face = family.faces[size_t(family.defaultFace)];
     family.category = categoryOfFile(face.file);
+    family.variable = isVariableFile(face.file, face.index);
     const FaceMetadata meta = readFaceMetadata(face.file, face.index);
     family.licenseGroup = classifyLicenseGroup(meta);
 }

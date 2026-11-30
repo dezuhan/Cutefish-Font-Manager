@@ -63,6 +63,7 @@ enum class CollectionId {
     System,
     User,
     FixedWidth,
+    Variable,
     SansSerif,
     Serif,
     Display,
@@ -118,6 +119,8 @@ bool matchesCollection(const Family& fam, CollectionId c)
         return fam.anyUser();
     case CollectionId::FixedWidth:
         return fam.monospace;
+    case CollectionId::Variable:
+        return fam.variable;
     case CollectionId::SansSerif:
         return fam.category == Category::SansSerif;
     case CollectionId::Serif:
@@ -674,6 +677,7 @@ public:
             if (f.anySystem()) ++m_counts[int(CollectionId::System)];
             if (f.anyUser()) ++m_counts[int(CollectionId::User)];
             if (f.monospace) ++m_counts[int(CollectionId::FixedWidth)];
+            if (f.variable) ++m_counts[int(CollectionId::Variable)];
             if (f.category == Category::SansSerif) ++m_counts[int(CollectionId::SansSerif)];
             if (f.category == Category::Serif) ++m_counts[int(CollectionId::Serif)];
             if (f.category == Category::Display) ++m_counts[int(CollectionId::Display)];
@@ -706,6 +710,7 @@ public:
         case CollectionId::System: return "System Fonts";
         case CollectionId::User: return "User Fonts";
         case CollectionId::FixedWidth: return "Fixed Width";
+        case CollectionId::Variable: return "Variable";
         case CollectionId::SansSerif: return "Sans Serif";
         case CollectionId::Serif: return "Serif";
         case CollectionId::Display: return "Display";
@@ -799,6 +804,7 @@ private:
 
         addSectionHeader("Collections");
         addCollectionRow(CollectionId::FixedWidth, "grid", "Fixed Width");
+        addCollectionRow(CollectionId::Variable, "grid", "Variable");
         addCollectionRow(CollectionId::SansSerif, "list", "Sans Serif");
         addCollectionRow(CollectionId::Serif, "list", "Serif");
         addCollectionRow(CollectionId::Display, "list", "Display");

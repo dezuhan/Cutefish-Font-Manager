@@ -76,6 +76,8 @@ struct Family
     Category category = Category::Other;
     LicenseGroup licenseGroup = LicenseGroup::Unknown;
     bool monospace = false;
+    // The default face's file carries variation axes ('fvar' table).
+    bool variable = false;
     // Every face of every file, upright first and by weight.
     std::vector<FaceRef> faces;
     std::vector<FileRef> files;
