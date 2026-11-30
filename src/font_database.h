@@ -123,12 +123,18 @@ public:
     void setLicenseOverride(const std::string& family, LicenseGroup group);
     void clearLicenseOverride(const std::string& family);
 
+    // Manual category overrides, saved the same way.
+    std::optional<Category> categoryOverride(const std::string& family) const;
+    void setCategoryOverride(const std::string& family, Category category);
+    void clearCategoryOverride(const std::string& family);
+
 private:
     void classify(Family& family);
 
     std::vector<Family> m_families;
     std::map<std::string, std::vector<ui::FontFace>> m_facesByFile;
     std::map<std::string, LicenseGroup> m_licenseOverrides;
+    std::map<std::string, Category> m_categoryOverrides;
 };
 
 // Where a font file lives.

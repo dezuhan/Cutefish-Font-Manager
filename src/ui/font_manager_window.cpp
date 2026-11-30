@@ -1182,6 +1182,7 @@ public:
         badgesRow->setSpacing(metrics::s);
         badgesRow->setLayoutHints({.fillWidth = true});
         m_categoryBadge = badgesRow->addChild<PillBadge>();
+        m_categoryBadge->onClicked = [this] { openCategoryMenu(); };
         m_userBadge = badgesRow->addChild<PillBadge>("User", FmColor::UserBadgeBackground, ColorId::Highlight);
         m_systemBadge = badgesRow->addChild<PillBadge>("System", FmColor::SystemBadgeBackground, ColorId::Text);
         m_monoBadge = badgesRow->addChild<PillBadge>("Monospace");
@@ -1339,7 +1340,9 @@ public:
 
         m_familyTitle->setText(family->name);
         m_currentFamily = family->name;
+        m_currentCategory = family->category;
         m_currentLicenseGroup = family->licenseGroup;
+        m_hasCategoryOverride = db.categoryOverride(family->name).has_value();
         m_hasLicenseOverride = db.licenseOverride(family->name).has_value();
         if (family->anyUser()) {
             m_moveScopeBtn->setText("Move to System");
@@ -1449,6 +1452,8 @@ public:
     std::function<void()> onDownloadRepoItem;
     std::function<void(LicenseGroup)> onLicenseChanged;
     std::function<void()> onLicenseReset;
+    std::function<void(Category)> onCategoryChanged;
+    std::function<void()> onCategoryReset;
 
 protected:
     void paint(Painter& painter) override
@@ -1457,6 +1462,34 @@ protected:
     }
 
 private:
+    void openCategoryMenu()
+    {
+        if (m_currentFamily.empty())
+            return;
+        m_categoryMenu = std::make_unique<Menu>();
+
+        static constexpr Category categories[] = {
+            Category::SansSerif, Category::Serif,       Category::Display, Category::Script,
+            Category::Symbol,    Category::HandWritten, Category::Other,
+        };
+        for (Category category : categories) {
+            const size_t index = m_categoryMenu->addItem(
+                categoryName(category), [this, category] {
+                    if (onCategoryChanged)
+                        onCategoryChanged(category);
+                });
+            m_categoryMenu->setItemChecked(index, m_currentCategory == category);
+        }
+        if (m_hasCategoryOverride) {
+            m_categoryMenu->addSeparator();
+            m_categoryMenu->addItem("Reset to detected category", [this] {
+                if (onCategoryReset)
+                    onCategoryReset();
+            });
+        }
+        m_categoryMenu->popupFor(m_categoryBadge);
+    }
+
     void openLicenseMenu()
     {
         if (m_currentFamily.empty())
@@ -1502,8 +1535,11 @@ private:
     Button* m_moveScopeBtn;
     Button* m_uninstallBtn;
     std::unique_ptr<Menu> m_licenseMenu;
+    std::unique_ptr<Menu> m_categoryMenu;
     std::string m_currentFamily;
+    Category m_currentCategory = Category::Other;
     LicenseGroup m_currentLicenseGroup = LicenseGroup::Unknown;
+    bool m_hasCategoryOverride = false;
     bool m_hasLicenseOverride = false;
     ComboBox* m_faceCombo;
     Slider* m_sizeSlider;
@@ -1759,6 +1795,26 @@ FontManagerWindow::FontManagerWindow(std::vector<std::string> initialFiles)
         const std::string name =
             m_database.families()[m_filteredIndices[size_t(m_selectedFiltered)]].name;
         m_database.clearLicenseOverride(name);
+        m_root->sidebar->updateCounts(m_database);
+        m_pendingSelectFamily = name;
+        applyFilter();
+    };
+    m_root->previewPane->onCategoryChanged = [this](Category category) {
+        if (m_selectedFiltered < 0 || m_selectedFiltered >= int(m_filteredIndices.size()))
+            return;
+        const std::string name =
+            m_database.families()[m_filteredIndices[size_t(m_selectedFiltered)]].name;
+        m_database.setCategoryOverride(name, category);
+        m_root->sidebar->updateCounts(m_database);
+        m_pendingSelectFamily = name;
+        applyFilter();
+    };
+    m_root->previewPane->onCategoryReset = [this] {
+        if (m_selectedFiltered < 0 || m_selectedFiltered >= int(m_filteredIndices.size()))
+            return;
+        const std::string name =
+            m_database.families()[m_filteredIndices[size_t(m_selectedFiltered)]].name;
+        m_database.clearCategoryOverride(name);
         m_root->sidebar->updateCounts(m_database);
         m_pendingSelectFamily = name;
         applyFilter();

@@ -158,7 +158,7 @@ std::string configFilePath()
     return cutefish::base::paths::cutefishConfig("font-manager");
 }
 
-std::string licenseOverrideKey(const std::string& family)
+std::string familyKey(const std::string& family)
 {
     std::string key = lowercased(family);
     std::replace(key.begin(), key.end(), '/', '_');
@@ -185,6 +185,37 @@ LicenseGroup parseLicenseGroup(const std::string& value)
     if (value == "openfont")
         return LicenseGroup::OpenFont;
     return LicenseGroup::Unknown;
+}
+
+const char* categoryKey(Category category)
+{
+    switch (category) {
+    case Category::SansSerif: return "sansserif";
+    case Category::Serif: return "serif";
+    case Category::Display: return "display";
+    case Category::Script: return "script";
+    case Category::Symbol: return "symbol";
+    case Category::HandWritten: return "handwritten";
+    case Category::Other: break;
+    }
+    return "other";
+}
+
+Category parseCategory(const std::string& value)
+{
+    if (value == "sansserif")
+        return Category::SansSerif;
+    if (value == "serif")
+        return Category::Serif;
+    if (value == "display")
+        return Category::Display;
+    if (value == "script")
+        return Category::Script;
+    if (value == "symbol")
+        return Category::Symbol;
+    if (value == "handwritten")
+        return Category::HandWritten;
+    return Category::Other;
 }
 
 std::string lowercased(const std::string& text)
@@ -330,11 +361,15 @@ void Database::scan()
 {
     m_families.clear();
     m_licenseOverrides.clear();
+    m_categoryOverrides.clear();
     {
         cutefish::base::Settings settings(configFilePath());
         for (const std::string& key : settings.childKeys("LicenseOverrides"))
             m_licenseOverrides[key] =
                 parseLicenseGroup(settings.stringValue("LicenseOverrides/" + key));
+        for (const std::string& key : settings.childKeys("CategoryOverrides"))
+            m_categoryOverrides[key] =
+                parseCategory(settings.stringValue("CategoryOverrides/" + key));
     }
 
     FcConfig* config = FcInitLoadConfigAndFonts();
@@ -457,14 +492,18 @@ void Database::classify(Family& family)
     const FaceMetadata meta = readFaceMetadata(face.file, face.index);
     family.licenseGroup = classifyLicenseGroup(meta);
 
-    const auto override = m_licenseOverrides.find(licenseOverrideKey(family.name));
+    const auto categoryOverride = m_categoryOverrides.find(familyKey(family.name));
+    if (categoryOverride != m_categoryOverrides.end())
+        family.category = categoryOverride->second;
+
+    const auto override = m_licenseOverrides.find(familyKey(family.name));
     if (override != m_licenseOverrides.end())
         family.licenseGroup = override->second;
 }
 
 std::optional<LicenseGroup> Database::licenseOverride(const std::string& family) const
 {
-    const auto it = m_licenseOverrides.find(licenseOverrideKey(family));
+    const auto it = m_licenseOverrides.find(familyKey(family));
     if (it == m_licenseOverrides.end())
         return std::nullopt;
     return it->second;
@@ -472,28 +511,64 @@ std::optional<LicenseGroup> Database::licenseOverride(const std::string& family)
 
 void Database::setLicenseOverride(const std::string& family, LicenseGroup group)
 {
-    const std::string key = licenseOverrideKey(family);
+    const std::string key = familyKey(family);
     m_licenseOverrides[key] = group;
 
     cutefish::base::Settings settings(configFilePath());
     settings.setValue("LicenseOverrides/" + key, licenseGroupKey(group));
 
     for (Family& entry : m_families) {
-        if (licenseOverrideKey(entry.name) == key)
+        if (familyKey(entry.name) == key)
             entry.licenseGroup = group;
     }
 }
 
 void Database::clearLicenseOverride(const std::string& family)
 {
-    const std::string key = licenseOverrideKey(family);
+    const std::string key = familyKey(family);
     m_licenseOverrides.erase(key);
 
     cutefish::base::Settings settings(configFilePath());
     settings.remove("LicenseOverrides/" + key);
 
     for (Family& entry : m_families) {
-        if (licenseOverrideKey(entry.name) == key)
+        if (familyKey(entry.name) == key)
+            classify(entry);
+    }
+}
+
+std::optional<Category> Database::categoryOverride(const std::string& family) const
+{
+    const auto it = m_categoryOverrides.find(familyKey(family));
+    if (it == m_categoryOverrides.end())
+        return std::nullopt;
+    return it->second;
+}
+
+void Database::setCategoryOverride(const std::string& family, Category category)
+{
+    const std::string key = familyKey(family);
+    m_categoryOverrides[key] = category;
+
+    cutefish::base::Settings settings(configFilePath());
+    settings.setValue("CategoryOverrides/" + key, categoryKey(category));
+
+    for (Family& entry : m_families) {
+        if (familyKey(entry.name) == key)
+            entry.category = category;
+    }
+}
+
+void Database::clearCategoryOverride(const std::string& family)
+{
+    const std::string key = familyKey(family);
+    m_categoryOverrides.erase(key);
+
+    cutefish::base::Settings settings(configFilePath());
+    settings.remove("CategoryOverrides/" + key);
+
+    for (Family& entry : m_families) {
+        if (familyKey(entry.name) == key)
             classify(entry);
     }
 }

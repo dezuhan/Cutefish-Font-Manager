@@ -43,7 +43,8 @@ version is created automatically.
 
 - Font classification now falls back to the OS/2 PANOSE data and family-name
   heuristics when `sFamilyClass` is unset, which is the case for most fonts.
-- The license badge is clickable and opens the license override menu directly.
+- The category and license badges are clickable and open their override menus
+  directly.
 - Sidebar groups (Sources, Collections, File Types, License, Open Repositories)
   collapse and expand from a chevron on their header.
 - Flattened the `app/` directory into the repository root (`src/`,
@@ -60,7 +61,8 @@ version is created automatically.
   (`src/font_preview_cache.*`).
 - Variable font collection in the sidebar, detected from the `fvar` table.
 - Hand Written font category.
-- Manual license category overrides per font family, saved in the user config.
+- Manual license and font category overrides per family, saved in the user
+  config.
 
 ### Fixed
 
