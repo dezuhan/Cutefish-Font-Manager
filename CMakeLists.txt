@@ -83,6 +83,17 @@ if(BUILD_TESTING)
         PkgConfig::HarfBuzz
     )
     add_test(NAME classification COMMAND classification-test)
+    # The test links the toolkit, so it needs to find it from the build tree
+    # the same way the app does, wherever the toolkit was installed.
+    if(TARGET Cutefish::Toolkit)
+        get_target_property(_toolkit_location Cutefish::Toolkit IMPORTED_LOCATION_RELEASE)
+        if(_toolkit_location)
+            get_filename_component(_toolkit_dir "${_toolkit_location}" DIRECTORY)
+            set_tests_properties(classification PROPERTIES
+                ENVIRONMENT "LD_LIBRARY_PATH=${_toolkit_dir}:$ENV{LD_LIBRARY_PATH}"
+            )
+        endif()
+    endif()
 endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/icon.png")
