@@ -82,7 +82,13 @@ if(BUILD_TESTING)
         PkgConfig::Freetype
         PkgConfig::HarfBuzz
     )
-    add_test(NAME classification COMMAND classification-test)
+    # The test links the toolkit. When the build uses the install RPATH (as the
+    # packaging build does), the binary cannot find the shared library in the
+    # build tree, so the test tells the loader where it is.
+    add_test(NAME classification
+        COMMAND ${CMAKE_COMMAND} -E env
+            "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:Cutefish::Toolkit>:$ENV{LD_LIBRARY_PATH}"
+            $<TARGET_FILE:classification-test>)
 endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/icon.png")

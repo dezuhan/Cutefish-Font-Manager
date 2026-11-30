@@ -1187,11 +1187,11 @@ public:
         auto* badgesRow = headerCard->addChild<RowLayout>();
         badgesRow->setSpacing(metrics::s);
         badgesRow->setLayoutHints({.fillWidth = true});
+        m_userBadge = badgesRow->addChild<PillBadge>("User", FmColor::UserBadgeBackground, ColorId::Highlight);
+        m_systemBadge = badgesRow->addChild<PillBadge>("System", FmColor::SystemBadgeBackground, ColorId::Text);
         m_categoryBadge = badgesRow->addChild<PillBadge>();
         m_categoryBadge->setTrailingIcon("pencil");
         m_categoryBadge->onClicked = [this] { openCategoryMenu(); };
-        m_userBadge = badgesRow->addChild<PillBadge>("User", FmColor::UserBadgeBackground, ColorId::Highlight);
-        m_systemBadge = badgesRow->addChild<PillBadge>("System", FmColor::SystemBadgeBackground, ColorId::Text);
         m_monoBadge = badgesRow->addChild<PillBadge>("Monospace");
         m_monoBadge->setTrailingIcon("pencil");
         m_monoBadge->onClicked = [this] { openMonoMenu(); };
@@ -1835,10 +1835,10 @@ FontManagerWindow::FontManagerWindow(std::vector<std::string> initialFiles)
             m_database.families()[m_filteredIndices[size_t(m_selectedFiltered)]].name;
         m_confirmDialog = std::make_unique<ConfirmDialog>(
             m_window.get(), "Change license category?",
-            "Set the license category of \"" + name + "\" to \"" + licenseGroupName(group)
-                + "\"?\n\nLicense information is important. This only changes how this app groups "
-                  "the font; it does not modify the font file or its actual license terms. Make "
-                  "sure this matches the font's real license.");
+        "Set the license category of \"" + name + "\" to \"" + licenseGroupName(group)
+            + "\"?\n\nLicense information is important. This only changes how this app groups "
+              "the font; it does not modify the font file or its actual license terms. Make "
+              "sure this matches the font's real license.");
         m_confirmDialog->setConfirmText("Change");
         m_confirmDialog->onAccepted = [this, name, group] {
             m_database.setLicenseOverride(name, group);
